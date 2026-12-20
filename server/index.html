@@ -76,13 +76,15 @@ td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
 .toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-20px);background:var(--acc);color:var(--accInk);padding:10px 16px;border-radius:14px;font-weight:700;z-index:30;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .detail{margin-top:12px}
+.con{background:#0b0b0c;color:#cfe9d6;border-radius:14px;padding:14px;font:12.5px/1.6 ui-monospace,Consolas,monospace;max-height:240px;overflow:auto;margin:10px 0 0;white-space:pre-wrap}
+.code{background:var(--bg);border-radius:12px;padding:10px 12px;font:12.5px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;margin:6px 0 0;white-space:pre}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header><a class="back" href="../">← Усі блоки</a><h1>Сервер</h1><button class="tbtn" id="theme"></button><button class="tbtn dark" id="fbAll">Мої відгуки</button></header>
-<p class="m" style="margin:-4px 0 12px;font-size:15px;max-width:70ch">Сервер не видно користувачам, але він тримає всі дані, перевіряє права і порушення. Це макет консолі адміністратора.</p>
+<p class="m" style="margin:-4px 0 12px;font-size:15px;max-width:70ch">Сервер тримає всі дані, перевіряє права і порушення. Тут адміністратор запускає і зупиняє його, бачить журнал і налаштовує автозапуск. Те саме можна зробити скриптом.</p>
 <nav class="seg" id="tabs"></nav>
 <main id="view"></main>
 <p class="m" style="margin:30px 0 90px">Дані умовні. Це макет для обговорення.</p>
@@ -119,14 +121,29 @@ const LOG=[
 ];
 const RULES=[['Радіус геозони','150','м'],['Мінімальна тривалість візиту','10','хв'],['Максимальна відстань між сусідніми чек-інами','40','км/год'],['Фото лише з камери, без галереї','',''],['Позначати підміну GPS і емулятор','',''],['Пропуск лише з причиною зі списку','',''],['Візит поза планом позначати окремо','','']];
 const DATA=[['Клієнти (бренди)',3],['Мережі',18],['Торгові точки',412],['SKU',146],['Співробітники',41],['Адресні програми (версії)',14],['Візити за грудень',6120],['Відповіді анкет',48300],['Фото за грудень',27900],['Завдання',382]];
-const TABS=[['chain','Ланцюжок'],['state','Стан системи'],['log','Журнал подій'],['rules','Правила перевірки'],['data','Дані і зберігання'],['int','Інтеграції і доступ']];
-let S={tab:'chain',node:0,fb:{},name:'',role:'',theme:null,logf:'Усі',rules:RULES.map(()=>true)};
+const TABS=[['ctl','Керування'],['chain','Ланцюжок'],['state','Стан системи'],['log','Журнал подій'],['rules','Правила перевірки'],['data','Дані і зберігання'],['int','Інтеграції і доступ']];
+let S={tab:'ctl',run:'on',os:'win',auto:[true,true,true,true],con:['[08:00:02] Сервер запущено: http://0.0.0.0:8000','[08:00:03] База даних підключена (PostgreSQL 16)','[08:00:03] Сховище фото доступне: 1,8 ТБ з 4 ТБ','[08:02:11] АП v14 опубліковано, 7 пристроїв отримали оновлення'],node:0,fb:{},name:'',role:'',theme:null,logf:'Усі',rules:RULES.map(()=>true)};
 try{const o=JSON.parse(localStorage.getItem('srv-proto')||'null');if(o)Object.assign(S,{fb:o.fb||{},name:o.name||'',role:o.role||'',theme:o.theme||null})}catch(e){}
 const persist=()=>{try{localStorage.setItem('srv-proto',JSON.stringify({fb:S.fb,name:S.name,role:S.role,theme:S.theme}))}catch(e){}};
 const dark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
 const applyTheme=()=>{document.documentElement.classList.toggle('dark',dark());$('theme').textContent=dark()?'Денна тема':'Темна тема'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
+const SCRIPTS={win:[['start_server.bat','Запустити сервер','@echo off\ncd /d C:\\merch\\server\ncall .venv\\Scripts\\activate\nstart "merch-api" python -m uvicorn app:app --host 0.0.0.0 --port 8000'],['stop_server.bat','Зупинити сервер','@echo off\ntaskkill /FI "WINDOWTITLE eq merch-api*" /T /F'],['restart_server.bat','Перезапустити','@echo off\ncall stop_server.bat\ntimeout /t 3\ncall start_server.bat']],
+ lin:[['systemctl start merch-api','Запустити сервер','sudo systemctl start merch-api'],['systemctl stop merch-api','Зупинити сервер','sudo systemctl stop merch-api'],['systemctl restart merch-api','Перезапустити','sudo systemctl restart merch-api && journalctl -u merch-api -n 20']]};
+const AUTO=[['Запускати разом із компʼютером (як служба)','Сервер стартує сам після перезавантаження'],['Перезапуск при збої','Якщо сервер впаде, він підніметься за 10 секунд'],['Резервна копія перед оновленням','База й налаштування зберігаються перед кожним оновленням'],['Сповіщати адміна, якщо сервер недоступний','Повідомлення в Telegram і на пошту']];
+const nowT=()=>new Date().toLocaleTimeString('uk-UA');
 const V={
+ctl:()=>{const on=S.run==='on',busy=S.run==='busy';return `<div class="grid g2">
+ <div class="card ${on?'acc':''}"><span class="m">Стан сервера</span><div class="big">${busy?'Запускається…':on?'Працює':'Зупинено'}</div><span class="m">${on?'3 дні 4 год без перерви · версія 0.3.1':'Додатки й сайт зараз не можуть надіслати дані. Вони збережуть усе в черзі.'}</span>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${on?'<button class="tbtn" data-run="restart">Перезапустити</button><button class="tbtn" data-run="stop">Зупинити</button>':'<button class="tbtn dark" data-run="start" '+(busy?'disabled':'')+' style="min-width:180px">Запустити сервер</button>'}</div></div>
+ <div class="card"><h2>Підключення</h2>${[['Адреса для додатка й сайту','https://merch.agency.ua'],['Локальна мережа','http://192.168.50.24:8000'],['Підключення до компʼютера сервера','ssh admin@merch.agency.ua'],['Панель адміністратора','https://merch.agency.ua/admin']].map(r=>'<div class="li"><span style="flex:1"><span class="m">'+r[0]+'</span><br><b>'+r[1]+'</b></span><button class="pill" data-copy="'+r[1]+'">Копіювати</button></div>').join('')}<button class="btn ghost" data-act="ping">Перевірити зʼєднання</button></div></div>
+ <div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Журнал сервера</h2><span class="pill ${on?'ok':'bad'}">${on?'онлайн':'офлайн'}</span></div>
+ <pre class="con" id="con">${S.con.map(esc).join('\n')}</pre></div>
+ <div class="grid g2" style="margin-top:12px"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Запуск скриптом</h2><div class="chips" style="margin:0">${[['win','Windows'],['lin','Linux']].map(o=>'<button data-os="'+o[0]+'" class="'+(S.os===o[0]?'on':'')+'">'+o[1]+'</button>').join('')}</div></div>
+  <p class="m">Те саме, що кнопки вгорі, але без браузера: двічі клацнути файл або виконати команду. Зараз це робить пульт control_center.pyw, ця сторінка буде його веб-версією.</p>
+  ${SCRIPTS[S.os].map(s=>'<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+s[1]+' <span class="m">· '+s[0]+'</span></b><button class="pill" data-copy="'+esc(s[2])+'">Копіювати</button></div><pre class="code">'+esc(s[2])+'</pre></div>').join('')}</div>
+ <div class="card"><h2>Автоматично</h2>${AUTO.map((a,i)=>'<div class="li"><span style="flex:1"><b>'+a[0]+'</b><div class="m">'+a[1]+'</div></span><button class="tg '+(S.auto[i]?'on':'')+'" data-auto="'+i+'" aria-label="'+a[0]+'"></button></div>').join('')}
+  <div class="li"><span style="flex:1"><b>Оновлення 0.4.0 доступне</b><div class="m">Встановиться вночі о 03:00 або зараз</div></span><button class="pill" data-act="upd">Оновити зараз</button></div></div></div>`},
 chain:()=>{const c=CHAIN[S.node];return `<div class="arch">
  <div class="box"><b>Сайт</b><ul><li>Адресна програма</li><li>Дашборди, план/факт</li><li>Анкети, завдання, ролі</li></ul></div><div class="arr">⇄</div>
  <div class="box core"><b>Сервер</b><ul><li>Дані й версії АП</li><li>Права доступу на кожен запит</li><li>Автоперевірка візитів</li><li>Фото, журнал, резервні копії</li></ul></div><div class="arr">⇄</div>
@@ -157,7 +174,13 @@ int:()=>`<div class="grid g3">
  <div class="card"><h2>Доступ</h2><p style="margin:0 0 8px">Права перевіряються на сервері при кожному запиті, а не лише в інтерфейсі.</p>${['Ролі й права налаштовує адміністратор на сайті','Область даних: усі, своя команда, свої бренди, свої точки','Однакові ролі на сайті й у додатку','Усі відмови пишуться в журнал'].map(x=>'<div class="li"><span class="dot"></span><span>'+x+'</span></div>').join('')}<a class="btn ghost" href="../web/#users">Відкрити матрицю ролей</a></div></div>`
 };
 const NAMES=Object.fromEntries(TABS);
-function render(){$('tabs').innerHTML=TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');$('view').innerHTML=V[S.tab]();
+function log(t){S.con.push('['+nowT()+'] '+t);if(S.con.length>40)S.con.shift()}
+function runAct(a){
+ if(a==='stop'){log('Зупинка за командою адміністратора…');log('Сервер зупинено. Пристрої переходять у режим черги');S.run='off';render();toast('Сервер зупинено')}
+ else{log(a==='restart'?'Перезапуск…':'Запуск сервера…');S.run='busy';render();
+  setTimeout(()=>{log('База даних підключена');log('Сервер запущено: http://0.0.0.0:8000');log('36 пристроїв підключилися, черга надсилається');S.run='on';render();toast('Сервер працює')},1500)}
+}
+function render(){$('tabs').innerHTML=TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');$('view').innerHTML=V[S.tab]();const c=$('con');if(c)c.scrollTop=c.scrollHeight;
  $('fab').textContent='Відгук'+(S.fb[S.tab]?' ✓':'');const n=Object.keys(S.fb).length;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'')}
 let sv=null;const VV={yes:'Потрібно',alt:'Інакше',no:'Не потрібно'};
 const sheet=h=>{$('sheet').innerHTML=h;$('sheet').classList.add('on');$('dim').classList.add('on')};
@@ -172,6 +195,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,.dim');
  if(t.id==='fab'){openFb();return}if(t.id==='fbAll'||d.act==='fblist'){openList();return}
  if(t.id==='send'){if(!S.name.trim()){e.preventDefault();toast('Вкажіть імʼя')}return}
  if(d.tab){S.tab=d.tab;render();return}
+ if(d.run){runAct(d.run);return}
+ if(d.os){S.os=d.os;render();return}
+ if(d.auto){S.auto[+d.auto]=!S.auto[+d.auto];render();return}
+ if(d.copy){navigator.clipboard?.writeText(d.copy).then(()=>toast('Скопійовано'),()=>toast('Не вдалося скопіювати'));return}
+ if(d.act==='ping'){toast(S.run==='on'?'Сервер відповідає: 84 мс':'Сервер не відповідає');return}
+ if(d.act==='upd'){log('Завантаження оновлення 0.4.0…');log('Резервна копія створена');log('Оновлено до 0.4.0, сервер перезапущено');render();toast('Оновлено до 0.4.0');return}
  if(d.node){S.node=+d.node;render();return}
  if(d.logf){S.logf=d.logf;render();return}
  if(d.rule){S.rules[+d.rule]=!S.rules[+d.rule];render();return}
