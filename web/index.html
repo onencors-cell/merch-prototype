@@ -960,7 +960,7 @@ function openList(){const L=Object.entries(S.fb);
 const dark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
 function applyTheme(){document.documentElement.classList.toggle('dark',dark())}
 function renderSide(){const n=Object.keys(S.fb).length;const late=TASKS.filter(t=>taskState(t)==='late').length;
- $('side').innerHTML='<div class="brand"><span class="lg">'+ic(I.logo,24)+'</span><span>Мерч Агенція<small>кабінет</small></span></div><nav class="nav">'
+ $('side').innerHTML='<a href="../" style="display:block;color:var(--mute);font-weight:700;font-size:13px;text-decoration:none;margin:0 0 10px 6px">← Усі блоки</a><div class="brand"><span class="lg">'+ic(I.logo,24)+'</span><span>Мерч Агенція<small>кабінет</small></span></div><nav class="nav">'
  +NAV.filter(x=>x[3]()).map(x=>'<a class="ni'+(S.page===x[0]?' on':'')+'" href="#'+x[0]+'"'+(S.page===x[0]?' aria-current="page"':'')+'>'+ic(I[x[2]])+x[1]+(x[0]==='tasks'&&late?'<span class="cnt">'+late+'</span>':'')+'</a>').join('')+'</nav>'
  +'<div class="sp"></div><button type="button" class="ni" data-act="fbList">'+ic(I.msg)+'Мої відгуки'+(n?'<span class="cnt">'+n+'</span>':'')+'</button><div class="sep"></div>'
  +'<button type="button" class="ni" data-act="settings">'+ic(I.gear)+'Налаштування</button><button type="button" class="ni" data-act="help">'+ic(I.help)+'Довідка</button><button type="button" class="ni" data-act="logout">'+ic(I.out)+'Вийти</button>'}
