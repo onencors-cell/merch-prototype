@@ -57,6 +57,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;background:var(--chip);white-space:nowrap}
 .pill.done{background:var(--acc);color:var(--accInk)}
 .pill.now{background:var(--up);color:#fff}
+.kpi{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer}.kpi .row svg{width:18px;height:18px;opacity:.5}.map .pin{cursor:pointer}.grid2>.kpi{margin-top:0}
 .pill.skip{background:transparent;border:1px solid var(--down);color:var(--down)}
 .row{display:flex;align-items:center;gap:12px}
 .row .grow{flex:1}
@@ -246,10 +247,14 @@ const TASKS=[
  {t:'Прибрати старі воблери',s:'АТБ, Героїв Дніпра 12',d:'виконано',p:'Низький',done:true,who:'Ольга Мельник'}
 ];
 const TEAM=[
- {n:'Ольга Мельник',i:'ОМ',done:2,plan:6,st:'У ТТ Novus · 12 хв',fl:0},
- {n:'Андрій Петренко',i:'АП',done:4,plan:7,st:'В дорозі',fl:1},
- {n:'Олег Іваненко',i:'ОІ',done:1,plan:6,st:'Візит 4 хв, підозріло коротко',fl:2},
- {n:'Наталія Бойко',i:'НБ',done:0,plan:5,st:'Ще не почала · 11:20',fl:1}
+ {n:'Ольга Мельник',i:'ОМ',done:2,plan:6,st:'У ТТ Novus · 12 хв',fl:0,ph:'+380 67 000 11 01',start:'08:47',
+  r:[['Сільпо, Оболонський 1Б','done','09:52–10:20'],['АТБ, Героїв Дніпра 12','done','08:47–09:30'],['Novus, Оболонський 16','now','з 10:41'],['Фора, Північна 6','plan','~11:40'],['Сільпо, Мінська 9','plan','~12:50'],['АТБ, Йорданська 4','plan','~14:00']],issues:[]},
+ {n:'Андрій Петренко',i:'АП',done:4,plan:7,st:'В дорозі',fl:1,ph:'+380 67 000 11 02',start:'08:05',
+  r:[['Varus, Маршала Тимошенка 2','done','08:05–08:40'],['Фора, Оболонська 34','done','08:55–09:25'],['Сільпо, Героїв Дніпра 31','done','09:40–10:05'],['АТБ, Північна 22','done','10:15–10:38'],['Novus, Богатирська 1','plan','~11:00'],['Сільпо, Лугова 12','plan','~12:10'],['АТБ, Озерна 3','plan','~13:20']],issues:[['Поза геозоною: 640 м','Сільпо, Героїв Дніпра 31','c2']]},
+ {n:'Олег Іваненко',i:'ОІ',done:1,plan:6,st:'Візит 4 хв, підозріло коротко',fl:2,ph:'+380 67 000 11 03',start:'09:12',
+  r:[['АТБ, Приріченська 5','done','09:12–09:16'],['Фора, Героїв Дніпра 7','plan','~10:00'],['Сільпо, Приозерна 2','plan','~11:10'],['АТБ, Мінська 1','plan','~12:20'],['Novus, Скляренка 5','plan','~13:30'],['Фора, Вишгородська 21','plan','~14:40']],issues:[['Короткий візит: 4 хв','АТБ, Приріченська 5','c1'],['Немає товару: 2 позиції','АТБ, Приріченська 5','c1']]},
+ {n:'Наталія Бойко',i:'НБ',done:0,plan:5,st:'Ще не почала · 11:20',fl:1,ph:'+380 67 000 11 04',start:'',
+  r:[['Фора, Північна 2','plan','~09:00'],['Сільпо, Оболонський 3','plan','~10:10'],['АТБ, Лугова 9','plan','~11:20'],['Novus, Північна 10','plan','~12:30'],['Фора, Мінська 14','plan','~13:40']],issues:[['Запізнення на маршрут: 2 год 20 хв','Перша точка за планом о 09:00','']]}
 ];
 const CHECKS=[
  {id:'c1',who:'Олег Іваненко',ttn:'АТБ, Приріченська 5',tm:'09:12–09:16',dur:'4 хв',fl:['Короткий візит'],plan:'Ні · немає товару на складі',oos:2,st:'wait'},
@@ -258,7 +263,7 @@ const CHECKS=[
  {id:'c4',who:'Наталія Бойко',ttn:'Фора, Північна 2',tm:'вчора 17:02–17:30',dur:'28 хв',fl:[],plan:'Так',oos:0,st:'wait'}
 ];
 const MCH_SCR={login:'Вхід',today:'Сьогодні (маршрут)',store:'Картка ТТ',checkin:'Чек-ін',before:'Фото ДО',audit:'Аудит полиці',after:'Фото ПІСЛЯ',finish:'Завершення візиту',done:'Візит надіслано',stores:'Торгові точки',tasks:'Завдання',profile:'Профіль'};
-const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
+const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',smch:'СВМ: Мерчендайзер',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
 const SCR=Object.assign({},MCH_SCR,SVM_SCR);
 const FLOW=['before','audit','after','finish'];
 const SV=[
@@ -272,7 +277,7 @@ const SKILLS=['Викладка за планограмою','Фото ДО/ПІ
 const newSv=()=>({type:null,auto:null,start:0,score:{},ph:[],skills:{},topics:{},rec:'',ack:false,cm:''});
 
 const newVisit=()=>({start:0,before:[],plan:null,reason:null,sku:{},face:{},price:{},promo:{},posm:null,after:[],promoPh:[],comment:'',share:{our:'',all:''},promoAll:null});
-let S={sv:newSv(),svs:1,role:'mch',scr:'login',store:3,period:'День',online:true,geo:0,v:newVisit(),chk:'c1',fb:{},name:'',role2:'',theme:null};
+let S={mi:0,sv:newSv(),svs:1,role:'mch',scr:'login',store:3,period:'День',online:true,geo:0,v:newVisit(),chk:'c1',fb:{},name:'',role2:'',theme:null};
 try{const o=JSON.parse(localStorage.getItem('app-proto')||'null');if(o){S.fb=o.fb||{};S.name=o.name||'';S.role2=o.role2||'';S.theme=o.theme||null}}catch(e){}
 const persist=()=>{try{localStorage.setItem('app-proto',JSON.stringify({fb:S.fb,name:S.name,role2:S.role2,theme:S.theme}))}catch(e){}};
 const dark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -372,11 +377,17 @@ profile:()=>profile('Ольга Мельник','ОМ','Мерчендайзер
 /* ---------- СВМ ---------- */
 team:()=>{const w=CHECKS.filter(c=>c.st==='wait').length;return `<div class="hd"><div class="av">ІК</div><div style="flex:1"><small>Пʼятниця, 20 грудня</small><h2 style="font-size:20px">Команда Оболонь</h2></div><button class="ib" data-go="svisits" aria-label="Мої візити">${I.pin}</button><button class="ib" data-go="checks" aria-label="Сповіщення">${I.bell}</button></div>
  ${w?'<button class="card acc nextc" data-go="checks"><span class="m">Чекають на перевірку</span><div class="big" style="margin-top:4px">'+w+' візити</div><div class="row" style="margin-top:8px;justify-content:space-between"><span class="m">'+CHECKS.filter(c=>c.st==='wait'&&c.fl.length).length+' з порушеннями</span><span class="gobtn">Перевірити '+I.go+'</span></div></button>':'<div class="card acc"><div class="big">Усе перевірено</div></div>'}
- <div class="grid2"><div class="card"><span class="m">Візити сьогодні</span><div class="big" style="font-size:24px">7 / 24</div><span class="up">↗ за графіком</span></div><div class="card"><span class="m">Порушення</span><div class="big" style="font-size:24px">4</div><span class="down">↘ +2 до вчора</span></div></div>
+ <div class="grid2"><button class="card kpi" data-act="kvis"><span class="m">Візити сьогодні</span><div class="big" style="font-size:24px">${TEAM.reduce((a,t)=>a+t.done,0)} / ${TEAM.reduce((a,t)=>a+t.plan,0)}</div><span class="row" style="justify-content:space-between"><span class="up">↗ за графіком</span>${I.go}</span></button><button class="card kpi" data-act="kfl"><span class="m">Порушення</span><div class="big" style="font-size:24px">${TEAM.reduce((a,t)=>a+t.issues.length,0)}</div><span class="row" style="justify-content:space-between"><span class="down">↘ +2 до вчора</span>${I.go}</span></button></div>
  <div class="sec">Де команда зараз</div>
- <div class="map" style="height:150px"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--chip)"/><path d="M0 40h360M0 105h360M70 0v150M190 0v150M290 0v150" stroke="var(--card)" stroke-width="10"/>${[[95,60,'ОМ'],[230,30,'АП'],[300,120,'ОІ'],[40,120,'НБ']].map(p=>'<g><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="var(--ink)"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" font-size="10" font-weight="800" text-anchor="middle" fill="var(--bg)">'+p[2]+'</text></g>').join('')}</svg></div>
+ <div class="map" style="height:150px"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--chip)"/><path d="M0 40h360M0 105h360M70 0v150M190 0v150M290 0v150" stroke="var(--card)" stroke-width="10"/>${[[95,60,'ОМ',0],[230,30,'АП',1],[300,120,'ОІ',2],[40,120,'НБ',3]].map(p=>'<g class="pin" data-mi="'+p[3]+'" role="button" aria-label="'+TEAM[p[3]].n+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="var(--ink)"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" font-size="10" font-weight="800" text-anchor="middle" fill="var(--bg)">'+p[2]+'</text></g>').join('')}</svg></div>
  <div class="sec">Мерчендайзери</div>
- ${TEAM.map(t=>'<div class="stop"><span class="av" style="width:38px;height:38px;font-size:13px">'+t.i+'</span><span style="flex:1"><b>'+t.n+'</b><span class="m">'+t.st+'</span><div class="minibar"><i style="width:'+t.done/t.plan*100+'%"></i></div></span><span style="text-align:right"><b>'+t.done+'/'+t.plan+'</b>'+(t.fl?'<span class="pill skip" style="display:block;margin-top:4px">'+t.fl+' пор.</span>':'')+'</span></div>').join('')}`},
+ ${TEAM.map((t,k)=>'<button class="stop" data-mi="'+k+'"><span class="av" style="width:38px;height:38px;font-size:13px">'+t.i+'</span><span style="flex:1"><b>'+t.n+'</b><span class="m">'+t.st+'</span><div class="minibar"><i style="width:'+t.done/t.plan*100+'%"></i></div></span><span style="text-align:right"><b>'+t.done+'/'+t.plan+'</b>'+(t.fl?'<span class="pill skip" style="display:block;margin-top:4px">'+t.fl+' пор.</span>':'')+'</span>'+I.go+'</button>').join('')}`},
+smch:()=>{const t=TEAM[S.mi];const now=t.r.find(x=>x[1]==='now');return head(t.n,t.st,'team','<a class="ib" href="tel:'+t.ph.replace(/ /g,'')+'" aria-label="Подзвонити">'+I.phone+'</a>')+`
+ <div class="card acc"><span class="m">Сьогодні</span><div class="big" style="margin-top:4px">${t.done} з ${t.plan} точок</div><div class="minibar" style="margin-top:10px;background:#fff3"><i style="width:${t.done/t.plan*100}%;background:var(--accInk)"></i></div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="m">${t.start?'Почав о '+t.start:'Ще не почав'}</span><span class="m">${now?'Зараз: '+now[0].split(',')[0]:''}</span></div></div>
+ ${t.issues.length?'<div class="sec">Порушення</div>'+t.issues.map(x=>'<button class="stop"'+(x[2]?' data-chk="'+x[2]+'"':' data-act="call"')+'><span class="pill skip">!</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[1]+'</span></span>'+(x[2]?'<span class="gobtn">Перевірити</span>':'<span class="gobtn">Подзвонити</span>')+'</button>').join(''):'<div class="card" style="margin-top:12px"><b>Порушень немає</b><span class="m" style="display:block">Усі візити в межах правил</span></div>'}
+ <div class="sec">Маршрут</div>
+ ${t.r.map((x,k)=>'<div class="stop"><span class="av" style="width:30px;height:30px;font-size:12px;'+(x[1]==='plan'?'background:var(--chip);color:var(--ink)':'')+'">'+(x[1]==='done'?'✓':k+1)+'</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[2]+'</span></span><span class="pill'+(x[1]==='now'?' now':x[1]==='done'?' done':'')+'">'+({done:'виконано',now:'зараз тут',plan:'за планом'})[x[1]]+'</span></div>').join('')}
+ <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="newtask">Дати завдання</button><button class="btn" data-go="svisits">Запланувати візит</button></div>`},
 checks:()=>`<div class="hd"><h2>Перевірка візитів</h2><span class="pill">${CHECKS.filter(c=>c.st==='wait').length} чекає</span></div>
  <div class="seg" style="margin-bottom:10px">${['Чекають','З порушеннями','Прийняті','Повернуті'].map((f,i)=>'<button class="'+(i===0?'on':'')+'">'+f+'</button>').join('')}</div>
  ${CHECKS.map(c=>'<button class="stop" data-chk="'+c.id+'"><span style="flex:1"><b>'+c.who+'</b><span class="m">'+c.ttn+' · '+c.tm+' · '+c.dur+'</span><span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">'+(c.fl.length?c.fl.map(f=>'<span class="pill skip">'+f+'</span>').join(''):'<span class="pill">без порушень</span>')+'</span></span>'+(c.st==='ok'?'<span class="pill done">прийнято</span>':c.st==='back'?'<span class="pill skip">повернуто</span>':I.go)+'</button>').join('')}`,
@@ -469,7 +480,7 @@ const answers=()=>Object.entries(S.fb).map(([k,f])=>'[Додаток · '+SCR[k]
 const formUrl=()=>FORM+'?usp=pp_url&entry.1463671402='+encodeURIComponent(S.name)+'&entry.1559818043='+encodeURIComponent(S.role2)+'&entry.1241761249='+encodeURIComponent(answers());
 
 document.addEventListener('click',e=>{
- const t=e.target.closest('button,a,.dim');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('button,a,.dim,[data-mi]');if(!t)return;const d=t.dataset;
  if(t.id==='dim'){closeSheet();return}
  if(t.id==='theme'||t.id==='mtheme'){toggleTheme();render(true);return}
  if(t.id==='fab'){openFb();return}
@@ -484,7 +495,8 @@ document.addEventListener('click',e=>{
  if(d.svtype){S.sv.type=d.svtype;render(true);return}
  if(d.sc){S.sv.score[d.sc]=d.val==='1';render(true);return}
  if(d.sk){S.sv.skills[d.sk]=+d.val;render(true);return}
- if(d.chk){S.chk=d.chk;go('check');return}
+ if(d.chk){closeSheet();S.chk=d.chk;go('check');return}
+ if(d.mi!==undefined){closeSheet();S.mi=+d.mi;go('smch');return}
  if(d.plan){S.v.plan=d.plan==='1';if(S.v.plan)S.v.reason=null;render(true);return}
  if(d.reason){S.v.reason=d.reason;render(true);return}
  if(d.sku){S.v.sku[d.sku]=(S.v.sku[d.sku]||'ok')==='ok'?'oos':'ok';render(true);return}
@@ -520,6 +532,9 @@ document.addEventListener('click',e=>{
  else if(A==='savetask'){const tx=$('nt').value.trim();if(!tx){toast('Опишіть завдання');return}const w=$('sheet').querySelector('[data-tw].on')?.dataset.tw||TEAM[0].n,dd=$('sheet').querySelector('[data-td].on')?.dataset.td||'Сьогодні';TASKS.unshift({t:tx,s:$('ns').value,d:dd.toLowerCase(),p:'Середній',done:false,who:w});closeSheet();render(true);toast('Завдання надіслано: '+w)}
  else if(A==='fbsave'){const c=$('fbc').value.trim();if(!sv&&!c){toast('Оберіть варіант або напишіть');return}S.fb[S.scr]={v:sv||'alt',c};persist();render(true);openList(true)}
  else if(A==='fblist'){openList()}
+ else if(A==='kvis'){sheet('<h3>Візити сьогодні</h3><p class="m" style="margin:0 0 10px">Виконано '+TEAM.reduce((a,t)=>a+t.done,0)+' з '+TEAM.reduce((a,t)=>a+t.plan,0)+' за планом</p>'+TEAM.map((t,k)=>'<button class="stop" data-mi="'+k+'"><span class="av" style="width:34px;height:34px;font-size:12px">'+t.i+'</span><span style="flex:1"><b>'+t.n+'</b><div class="minibar"><i style="width:'+t.done/t.plan*100+'%"></i></div></span><b>'+t.done+'/'+t.plan+'</b>'+I.go+'</button>').join(''))}
+ else if(A==='kfl'){sheet('<h3>Порушення сьогодні</h3>'+TEAM.flatMap((t,k)=>t.issues.map(x=>'<button class="stop" '+(x[2]?'data-chk="'+x[2]+'"':'data-mi="'+k+'"')+'><span class="pill skip">!</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+t.n+' · '+x[1]+'</span></span>'+I.go+'</button>')).join(''))}
+ else if(A==='call'){toast('Дзвінок мерчендайзеру')}
  else if(A==='close'){closeSheet()}
  if(d.rr||d.tw||d.td){t.classList.toggle('on');if(d.tw||d.td)t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}
 });
