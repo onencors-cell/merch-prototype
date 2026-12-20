@@ -1207,11 +1207,11 @@ const VV={yes:'Потрібно',alt:'Інакше',no:'Не потрібно'};
 function answers(){return Object.entries(S.fb).map(([k,f])=>'[Сайт · '+SCR[k]+'] '+VV[f.v]+(f.c?': '+f.c:'')).join(' | ')}
 function formUrl(){return FORM+'?usp=pp_url&entry.1463671402='+encodeURIComponent(S.name)+'&entry.1559818043='+encodeURIComponent(S.frole)+'&entry.1241761249='+encodeURIComponent(answers())}
 function openList(saved){const L=Object.entries(S.fb);
- openModal((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або закрийте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки'+(L.length?' · '+L.length:'')+'</h3>'
+ openModal((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або продовжуйте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки'+(L.length?' · '+L.length:'')+'</h3>'
  +(L.length?'<div class="card" style="margin-top:10px;padding:6px 14px">'+L.map(([k,f])=>'<button type="button" class="row" data-fbgo="'+k+'" style="width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);min-height:44px"><span class="grow"><b style="display:block">'+SCR[k]+'</b>'+(f.c?'<span class="m">'+esc(f.c)+'</span>':'')+'</span>'+pill('',VV[f.v])+'</button>').join('')+'</div>':'<p class="m">Поки порожньо. Натисніть «Відгук» на будь-якому екрані.</p>')
  +'<label class="field"><span>Ваше ім’я</span><input id="fbn" value="'+esc(S.name)+'" placeholder="Ім’я та прізвище"></label>'
  +'<div class="chips" style="margin-top:10px">'+['Менеджер','Супервайзер','Адміністратор','Клієнт','Інше'].map(r=>'<button type="button" data-frole="'+r+'" class="'+(S.frole===r?'on':'')+'">'+r+'</button>').join('')+'</div>'
- +(L.length?'<a class="b pri full" style="margin-top:14px" id="send" target="_blank" rel="noopener" href="'+esc(formUrl())+'">Надіслати відгуки</a><p class="m center">Відкриється Google Форма з вашими відповідями. Натисніть у ній кнопку «Надіслати» (Submit), інакше відгук не дійде.</p>':'')
+ +(L.length?'<a class="b pri full" style="margin-top:14px" id="send" target="_blank" rel="noopener" href="'+esc(formUrl())+'">Надіслати відгуки</a><p class="m center">Відгуки одразу підуть організатору. <a href="'+esc(formUrl())+'" target="_blank" rel="noopener" style="color:inherit">Не спрацювало? Відкрити Google Форму</a></p>':'')
  +'<button type="button" class="b full" data-act="mClose" style="margin-top:8px">Закрити</button>')}
 
 /* ============ shell render ============ */
@@ -1370,7 +1370,7 @@ document.addEventListener('click',e=>{
  if(e.target.id==='dim'){closeDrawer();closeMenu();return}
  const t=e.target.closest('button,a,tr[data-open]');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='fab'){openFb();return}
- if(t.id==='send'){if(!S.name.trim()){e.preventDefault();toast('Впишіть ім’я');$('fbn').focus()}return}
+ if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
  if(d.open){const [k,id]=d.open.split(':');
   if(k==='visit'){D={id:+id,cmt:''};openDrawer(visitDrawer)}
