@@ -200,6 +200,7 @@ a.ib{color:inherit}
   <div class="toast" id="toast"></div>
  </div></div>
 </div>
+<script src="../fb.js"></script>
 <script>
 {
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf6mPWPijcsb9uj9hRctnpC0jrA0cI8I63MFLR81uopsgObpA/viewform';
@@ -437,10 +438,10 @@ function render(keep){
  $('tabs').style.display=showTabs?'':'none';$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
  $('tabs').innerHTML=tabs.map(t=>'<button data-go="'+t[0]+'" class="'+(S.scr===t[0]?'on':'')+'"><span class="tb">'+t[2]+((t[0]==='tasks'||t[0]==='checks')?'<i></i>':'')+'</span>'+t[1]+'</button>').join('');
  $('fab').className='fab'+(showTabs?'':' low');
- $('fab').innerHTML=I.msg+' Відгук'+(S.fb[S.scr]?' ✓':'');
+ $('fab').innerHTML=I.msg+' Відгук'+(window.FB&&FB.sentFor(S.role==='svm'&&SVM_SCR[S.scr]?'Додаток СВМ':'Додаток МЧ',S.scr)?' ✓':'');
  const grp=(t,o)=>'<div class="jg">'+t+'</div>'+Object.entries(o).map(([k,t])=>'<button data-jump="'+k+'" class="'+(S.scr===k?'on':'')+'">'+t.replace('СВМ: ','')+(S.fb[k]?'<span class="fbmark">відгук</span>':'')+'</button>').join('');
  $('jump').innerHTML=grp('Мерчендайзер',MCH_SCR)+grp('Супервайзер',SVM_SCR);
- const n=Object.keys(S.fb).length;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'');
+ const n=window.FB?FB.count():0;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'');
  if(S.scr==='checkin'&&!S.geo)setTimeout(()=>{if(S.scr==='checkin'){S.geo=1;render(true)}},1400);
 }
 function go(s){if(s==='checkin')S.geo=0;if(SVM_SCR[s])S.role='svm';else if(s!=='login')S.role='mch';S.scr=s;closeSheet();render()}
@@ -449,13 +450,15 @@ function go(s){if(s==='checkin')S.geo=0;if(SVM_SCR[s])S.role='svm';else if(s!=='
 let sv=null;
 function sheet(h){$('sheet').innerHTML='<div class="grab"></div>'+h;$('sheet').classList.add('on');$('dim').classList.add('on')}
 function closeSheet(){$('sheet').classList.remove('on');$('dim').classList.remove('on')}
-function openFb(){sv=S.fb[S.scr]?.v||null;const f=S.fb[S.scr]||{};
+function openFb(){return FB.open(S.role==='svm'&&SVM_SCR[S.scr]?'Додаток СВМ':'Додаток МЧ',S.scr,SCR[S.scr].replace('СВМ: ',''))}
+function openFbOld(){sv=S.fb[S.scr]?.v||null;const f=S.fb[S.scr]||{};
  sheet('<h3>Екран «'+SCR[S.scr]+'»</h3><p class="m" style="margin:0">Як вам цей екран? Можна відповісти одним дотиком.</p>'
  +'<div class="vote">'+[['yes','Все так, потрібно'],['alt','Зробити інакше'],['no','Не потрібно']].map(o=>'<button data-v="'+o[0]+'" class="'+(sv===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>'
  +'<label class="field" style="margin:0"><span>Що змінити, додати чи прибрати?</span><textarea id="fbc" placeholder="Наприклад: потрібна кнопка дзвінка в магазин">'+esc(f.c||'')+'</textarea></label>'
  +'<button class="btn" data-act="fbsave" style="margin-top:12px">Зберегти відгук</button><button class="btn ghost" data-act="fblist">Усі мої відгуки й надсилання</button>')}
 const VV={yes:'Потрібно',alt:'Інакше',no:'Не потрібно'};
-function openList(saved){const L=Object.entries(S.fb);
+function openList(){return FB.history()}
+function openListOld(saved){const L=Object.entries(S.fb);
  sheet((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або продовжуйте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки'+(L.length?' · '+L.length:'')+'</h3>'
  +(L.length?'<div class="card list" style="margin-top:10px">'+L.map(([k,f])=>'<button class="li" data-jump="'+k+'"><span style="flex:1"><b style="display:block">'+SCR[k]+'</b>'+(f.c?'<span class="m">'+esc(f.c)+'</span>':'')+'</span><span class="pill">'+VV[f.v]+'</span></button>').join('')+'</div>':'<p class="m">Поки порожньо. Натисніть «Відгук» на будь-якому екрані.</p>')
  +'<label class="field"><span>Ваше імʼя</span><input id="fbn" value="'+esc(S.name)+'" placeholder="Імʼя та прізвище"></label>'
@@ -533,6 +536,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.
 const tick=setInterval(()=>{$('clock').textContent=hm(new Date());const m=$('tmr');if(m)m.textContent=elapsed()},1000);
 const h0=location.hash.slice(1);if(SCR[h0]&&h0!=='login'){go(h0)}
 applyTheme();render();
+if(window.FB)FB.onChange=()=>render(true);
 }
 </script>
 </body>

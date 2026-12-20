@@ -370,6 +370,7 @@ tr.fixed td{background:color-mix(in srgb,var(--up) 8%,transparent)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="login" id="login" hidden></div>
 
+<script src="../fb.js"></script>
 <script>
 {
 /* ============ base helpers ============ */
@@ -1198,7 +1199,8 @@ function photoViewer(){const v=VISITS.find(x=>x.id===viewList[viewIdx]);
 /* feedback */
 let sv=null;
 const fbKey=()=>S.page==='ap'&&S.ap.wiz?'apwiz':S.page==='surveys'&&S.sv.imp?'svimp':S.page==='surveys'&&S.sv.open?'svedit':S.page;
-function openFb(){const k=fbKey(),f=S.fb[k]||{};sv=f.v||null;
+function openFb(){const k=fbKey();return FB.open('Сайт',k,SCR[k])}
+function openFbOld(){const k=fbKey(),f=S.fb[k]||{};sv=f.v||null;
  openModal('<h3>Екран «'+SCR[k]+'»</h3><p class="m" style="margin:0">Як вам цей екран? Можна відповісти одним натиском.</p>'
  +'<div class="vote">'+[['yes','Все так, потрібно'],['alt','Зробити інакше'],['no','Не потрібно']].map(o=>'<button type="button" data-v="'+o[0]+'" class="'+(sv===o[0]?'on':'')+'" aria-pressed="'+(sv===o[0])+'">'+o[1]+'</button>').join('')+'</div>'
  +'<label class="field" style="margin:0"><span>Що змінити, додати чи прибрати?</span><textarea id="fbc" placeholder="Наприклад: потрібен фільтр за регіоном">'+esc(f.c||'')+'</textarea></label>'
@@ -1206,7 +1208,8 @@ function openFb(){const k=fbKey(),f=S.fb[k]||{};sv=f.v||null;
 const VV={yes:'Потрібно',alt:'Інакше',no:'Не потрібно'};
 function answers(){return Object.entries(S.fb).map(([k,f])=>'[Сайт · '+SCR[k]+'] '+VV[f.v]+(f.c?': '+f.c:'')).join(' | ')}
 function formUrl(){return FORM+'?usp=pp_url&entry.1463671402='+encodeURIComponent(S.name)+'&entry.1559818043='+encodeURIComponent(S.frole)+'&entry.1241761249='+encodeURIComponent(answers())}
-function openList(saved){const L=Object.entries(S.fb);
+function openList(){return FB.history()}
+function openListOld(saved){const L=Object.entries(S.fb);
  openModal((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або продовжуйте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки'+(L.length?' · '+L.length:'')+'</h3>'
  +(L.length?'<div class="card" style="margin-top:10px;padding:6px 14px">'+L.map(([k,f])=>'<button type="button" class="row" data-fbgo="'+k+'" style="width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);min-height:44px"><span class="grow"><b style="display:block">'+SCR[k]+'</b>'+(f.c?'<span class="m">'+esc(f.c)+'</span>':'')+'</span>'+pill('',VV[f.v])+'</button>').join('')+'</div>':'<p class="m">Поки порожньо. Натисніть «Відгук» на будь-якому екрані.</p>')
  +'<label class="field"><span>Ваше ім’я</span><input id="fbn" value="'+esc(S.name)+'" placeholder="Ім’я та прізвище"></label>'
@@ -1217,7 +1220,7 @@ function openList(saved){const L=Object.entries(S.fb);
 /* ============ shell render ============ */
 const dark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
 function applyTheme(){document.documentElement.classList.toggle('dark',dark())}
-function renderSide(){const n=Object.keys(S.fb).length;const late=TASKS.filter(t=>taskState(t)==='late').length;
+function renderSide(){const n=window.FB?FB.count():0;const late=TASKS.filter(t=>taskState(t)==='late').length;
  $('side').innerHTML='<a href="../" style="display:block;color:var(--mute);font-weight:700;font-size:13px;text-decoration:none;margin:0 0 10px 6px">← Усі блоки</a><div class="brand"><span class="lg">'+ic(I.logo,24)+'</span><span>Мерч Агенція<small>кабінет</small></span></div><nav class="nav">'
  +NAV.filter(x=>x[3]()).map(x=>'<a class="ni'+(S.page===x[0]?' on':'')+'" href="#'+x[0]+'"'+(S.page===x[0]?' aria-current="page"':'')+'>'+ic(I[x[2]])+x[1]+(x[0]==='tasks'&&late?'<span class="cnt">'+late+'</span>':'')+'</a>').join('')+'</nav>'
  +'<div class="sp"></div><button type="button" class="ni" data-act="fbList">'+ic(I.msg)+'Мої відгуки'+(n?'<span class="cnt">'+n+'</span>':'')+'</button><div class="sep"></div>'
@@ -1239,7 +1242,7 @@ function render(){
  if(!navOk(S.page)){const f=NAV.find(x=>x[3]());S.page=f?f[0]:'dashboard';history.replaceState(null,'','#'+S.page)}
  renderSide();renderTop();renderBanner();
  $('page').innerHTML=P[S.page]();
- const k=fbKey();$('fab').innerHTML=ic(I.msg,18)+'Відгук'+(S.fb[k]?' ✓':'');
+ const k=fbKey();$('fab').innerHTML=ic(I.msg,18)+'Відгук'+(window.FB&&FB.sentFor('Сайт',k)?' ✓':'');
  if(ae&&ae!=='viewAs'){const el=$(ae);if(el&&el.tagName==='INPUT'){el.focus();try{const l=el.value.length;el.setSelectionRange(l,l)}catch(e){}}}
 }
 function go(pg){if(location.hash!=='#'+pg)location.hash=pg;else{S.page=pg;render()}}

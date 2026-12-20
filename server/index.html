@@ -92,6 +92,7 @@ td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
 </div>
 <button class="fab" id="fab">Відгук</button>
 <div class="dim" id="dim"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div>
+<script src="../fb.js"></script>
 <script>
 {
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf6mPWPijcsb9uj9hRctnpC0jrA0cI8I63MFLR81uopsgObpA/viewform';
@@ -182,14 +183,16 @@ function runAct(a){
   setTimeout(()=>{log('База даних підключена');log('Сервер запущено: http://0.0.0.0:8000');log('36 пристроїв підключилися, черга надсилається');S.run='on';render();toast('Сервер працює')},1500)}
 }
 function render(){$('tabs').innerHTML=TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');$('view').innerHTML=V[S.tab]();const c=$('con');if(c)c.scrollTop=c.scrollHeight;
- $('fab').textContent='Відгук'+(S.fb[S.tab]?' ✓':'');const n=Object.keys(S.fb).length;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'')}
+ $('fab').textContent='Відгук'+(window.FB&&FB.sentFor('Сервер',S.tab)?' ✓':'');const n=window.FB?FB.count():0;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'')}
 let sv=null;const VV={yes:'Потрібно',alt:'Інакше',no:'Не потрібно'};
 const sheet=h=>{$('sheet').innerHTML=h;$('sheet').classList.add('on');$('dim').classList.add('on')};
 const close=()=>{$('sheet').classList.remove('on');$('dim').classList.remove('on')};
 const answers=()=>Object.entries(S.fb).map(([k,f])=>'[Сервер · '+NAMES[k]+'] '+VV[f.v]+(f.c?': '+f.c:'')).join(' | ');
 const formUrl=()=>FORM+'?usp=pp_url&entry.1463671402='+encodeURIComponent(S.name)+'&entry.1559818043='+encodeURIComponent(S.role)+'&entry.1241761249='+encodeURIComponent(answers());
-function openFb(){sv=S.fb[S.tab]?.v||null;const f=S.fb[S.tab]||{};sheet('<h3>Розділ «'+NAMES[S.tab]+'»</h3><p class="m" style="margin:0">Як вам цей розділ?</p><div class="vote">'+[['yes','Все так, потрібно'],['alt','Зробити інакше'],['no','Не потрібно']].map(o=>'<button data-v="'+o[0]+'" class="'+(sv===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div><label class="field" style="margin:0"><span>Що змінити, додати чи прибрати?</span><textarea id="fbc">'+esc(f.c||'')+'</textarea></label><button class="btn" data-act="fbsave">Зберегти відгук</button><button class="btn ghost" data-act="fblist">Усі мої відгуки й надсилання</button>')}
-function openList(saved){const L=Object.entries(S.fb);sheet((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або продовжуйте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки</h3>'+(L.length?L.map(([k,f])=>'<div class="li"><span style="flex:1"><b>'+NAMES[k]+'</b>'+(f.c?'<div class="m">'+esc(f.c)+'</div>':'')+'</span><span class="pill">'+VV[f.v]+'</span></div>').join(''):'<p class="m">Поки порожньо.</p>')+'<label class="field"><span>Ваше імʼя</span><input id="fbn" value="'+esc(S.name)+'"></label><div class="chips">'+['Мерчендайзер','Супервайзер','Менеджер','Інше'].map(r=>'<button data-frole="'+r+'" class="'+(S.role===r?'on':'')+'">'+r+'</button>').join('')+'</div>'+(L.length?'<a class="btn" id="send" target="_blank" rel="noopener" href="'+esc(formUrl())+'">Надіслати відгуки</a><p class="m" style="text-align:center">Відгуки одразу підуть організатору. <a href="'+esc(formUrl())+'" target="_blank" rel="noopener" style="color:inherit">Не спрацювало? Відкрити Google Форму</a></p>':'')+'<button class="btn ghost" data-act="close">Закрити</button>')}
+function openFb(){return FB.open('Сервер',S.tab,NAMES[S.tab])}
+function openFbOld(){sv=S.fb[S.tab]?.v||null;const f=S.fb[S.tab]||{};sheet('<h3>Розділ «'+NAMES[S.tab]+'»</h3><p class="m" style="margin:0">Як вам цей розділ?</p><div class="vote">'+[['yes','Все так, потрібно'],['alt','Зробити інакше'],['no','Не потрібно']].map(o=>'<button data-v="'+o[0]+'" class="'+(sv===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div><label class="field" style="margin:0"><span>Що змінити, додати чи прибрати?</span><textarea id="fbc">'+esc(f.c||'')+'</textarea></label><button class="btn" data-act="fbsave">Зберегти відгук</button><button class="btn ghost" data-act="fblist">Усі мої відгуки й надсилання</button>')}
+function openList(){return FB.history()}
+function openListOld(saved){const L=Object.entries(S.fb);sheet((saved?'<p class="m" style="margin:0 0 8px;color:var(--up);font-weight:700">✓ Відгук збережено. Надішліть зараз або продовжуйте й надішліть усе разом наприкінці.</p>':'')+'<h3>Мої відгуки</h3>'+(L.length?L.map(([k,f])=>'<div class="li"><span style="flex:1"><b>'+NAMES[k]+'</b>'+(f.c?'<div class="m">'+esc(f.c)+'</div>':'')+'</span><span class="pill">'+VV[f.v]+'</span></div>').join(''):'<p class="m">Поки порожньо.</p>')+'<label class="field"><span>Ваше імʼя</span><input id="fbn" value="'+esc(S.name)+'"></label><div class="chips">'+['Мерчендайзер','Супервайзер','Менеджер','Інше'].map(r=>'<button data-frole="'+r+'" class="'+(S.role===r?'on':'')+'">'+r+'</button>').join('')+'</div>'+(L.length?'<a class="btn" id="send" target="_blank" rel="noopener" href="'+esc(formUrl())+'">Надіслати відгуки</a><p class="m" style="text-align:center">Відгуки одразу підуть організатору. <a href="'+esc(formUrl())+'" target="_blank" rel="noopener" style="color:inherit">Не спрацювало? Відкрити Google Форму</a></p>':'')+'<button class="btn ghost" data-act="close">Закрити</button>')}
 document.addEventListener('click',e=>{const t=e.target.closest('button,a,.dim');if(!t)return;const d=t.dataset;
  if(t.id==='dim'||d.act==='close'){close();return}
  if(t.id==='theme'){S.theme=dark()?'light':'dark';persist();applyTheme();return}
@@ -213,6 +216,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,.dim');
 document.addEventListener('input',e=>{if(e.target.id==='fbn'){S.name=e.target.value;persist();const a=$('send');if(a)a.href=formUrl()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 applyTheme();render();
+if(window.FB)FB.onChange=render;
 }
 </script>
 </body>
