@@ -10,7 +10,8 @@ const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){retu
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=ld('proto-user',{name:'',role:''});
-let log=ld('proto-fb-log',[]); // {id,sec,title,v,c,t,st:'sent'|'queue'}
+let log=ld('proto-fb-log',[]); // {id,sec,title,v,c,t,st:'sent'|'queue'|'sending'}
+log.forEach(x=>{if(x.st==='sending')x.st='queue'});
 const save=()=>sv('proto-fb-log',log);
 let cur=null,vote=null,editMe=false,busy=false;
 
@@ -57,7 +58,7 @@ function post(item){
 }
 function flush(){
  const q=log.filter(x=>x.st==='queue');if(!q.length||!me.name)return Promise.resolve(0);
- return q.reduce((p,x)=>p.then(()=>post(x).then(()=>{x.st='sent';save()})),Promise.resolve()).then(()=>q.length,()=>0);
+ return q.reduce((p,x)=>p.then(()=>{if(x.st!=='queue')return;x.st='sending';return post(x).then(()=>{x.st='sent';save()},e=>{x.st='queue';throw e})}),Promise.resolve()).then(()=>q.length,()=>0);
 }
 addEventListener('online',()=>flush().then(n=>{if(n)changed()}));
 setTimeout(()=>flush().then(n=>{if(n)changed()}),1500);
@@ -93,16 +94,16 @@ box.addEventListener('click',e=>{
  if(t.id==='fbx-go'){
   const n=$('fbx-n');if(n){me.name=n.value.trim();}if(!me.name||!me.role)return;
   sv('proto-user',me);editMe=false;
-  const item={id:Date.now(),sec:cur.sec,key:cur.key,title:cur.title,v:vote||'alt',c:($('fbx-c').value||'').trim(),t:new Date().toISOString(),st:'queue'};
+  const item={id:Date.now(),sec:cur.sec,key:cur.key,title:cur.title,v:vote||'alt',c:($('fbx-c').value||'').trim(),t:new Date().toISOString(),st:'sending'};
   busy=true;t.textContent='Надсилаю…';t.disabled=true;
   log.unshift(item);save();
   post(item).then(()=>{item.st='sent';save();busy=false;vote=null;cur.c='';sent();changed()},
-   ()=>{busy=false;form('err');changed()});
+   ()=>{item.st='queue';save();busy=false;form('err');changed()});
  }
 });
 function hist(){
  box.innerHTML='<div class="grab"></div><h3>Мої відгуки</h3>'
- +(log.length?'<div style="margin-top:10px">'+log.map(i=>'<div class="it"><span><b>'+esc(i.sec+' · '+i.title)+'</b><br><span class="m">'+esc(VV[i.v]+(i.c?': '+i.c:''))+'</span></span><span class="pill '+(i.st==='sent'?'s':'')+'">'+(i.st==='sent'?'надіслано':'у черзі')+'</span></div>').join('')+'</div>':'<p class="m">Поки порожньо.</p>')
+ +(log.length?'<div style="margin-top:10px">'+log.map(i=>'<div class="it"><span><b>'+esc(i.sec+' · '+i.title)+'</b><br><span class="m">'+esc(VV[i.v]+(i.c?': '+i.c:''))+'</span></span><span class="pill '+(i.st==='sent'?'s':'')+'">'+(i.st==='sent'?'надіслано':i.st==='sending'?'надсилаю…':'у черзі')+'</span></div>').join('')+'</div>':'<p class="m">Поки порожньо.</p>')
  +(me.name?'<p class="m">Від: '+esc(me.name)+' · '+esc(me.role)+'</p>':'')
  +'<button type="button" class="go ghost" data-x="'+(cur?'back':'close')+'">'+(cur?'Назад':'Закрити')+'</button>';
  show();
