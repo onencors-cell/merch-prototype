@@ -95,6 +95,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .ph .sh div{display:flex;gap:3%;border-bottom:3px solid #3b2918;padding:0 2%}
 .ph .sh span{flex:1;border-radius:2px 2px 0 0}
 .ph em{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:8px;color:#fff;background:#0009;padding:3px 5px;line-height:1.25}
+.qph{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.qph .m svg{width:15px;height:15px;vertical-align:-3px}.qph .photos{grid-template-columns:repeat(4,1fr)}.okv{color:var(--up)}
+.phw{position:relative}.phx{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:13px;background:#000a;color:#fff;font-weight:800;line-height:1}
+.vph .ph em,.qph .ph em{display:none}.vph{display:flex;gap:6px;margin-top:8px;overflow-x:auto}.vph .ph{width:64px;flex:none}.vph button{flex:none;padding:0;border:0;background:none}
 .addph{aspect-ratio:3/4;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-weight:700;font-size:12px;text-align:center;background:var(--card)}
 .q{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
 .q+.q{margin-top:10px}
@@ -263,7 +266,7 @@ const CHECKS=[
  {id:'c4',who:'Наталія Бойко',ttn:'Фора, Північна 2',tm:'вчора 17:02–17:30',dur:'28 хв',fl:[],plan:'Так',oos:0,st:'wait'}
 ];
 const MCH_SCR={login:'Вхід',today:'Сьогодні (маршрут)',store:'Картка ТТ',checkin:'Чек-ін',before:'Фото ДО',audit:'Аудит полиці',after:'Фото ПІСЛЯ',finish:'Завершення візиту',done:'Візит надіслано',stores:'Торгові точки',tasks:'Завдання',profile:'Профіль'};
-const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',smch:'СВМ: Мерчендайзер',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
+const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',smch:'СВМ: Мерчендайзер',smv:'СВМ: Візит мерчендайзера',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
 const SCR=Object.assign({},MCH_SCR,SVM_SCR);
 const FLOW=['before','audit','after','finish'];
 const SV=[
@@ -276,8 +279,8 @@ const AUD=['Викладка за планограмою','Цінники на �
 const SKILLS=['Викладка за планограмою','Фото ДО/ПІСЛЯ за стандартом','Заповнення анкети','FIFO і терміни','Робота з товарознавцем'];
 const newSv=()=>({type:null,auto:null,start:0,score:{},ph:[],skills:{},topics:{},rec:'',ack:false,cm:''});
 
-const newVisit=()=>({start:0,before:[],plan:null,reason:null,sku:{},face:{},price:{},promo:{},posm:null,after:[],promoPh:[],comment:'',share:{our:'',all:''},promoAll:null});
-let S={mi:0,sv:newSv(),svs:1,role:'mch',scr:'login',store:3,period:'День',online:true,geo:0,v:newVisit(),chk:'c1',fb:{},name:'',role2:'',theme:null};
+const newVisit=()=>({start:0,before:[],plan:null,reason:null,sku:{},face:{},price:{},promo:{},posm:null,after:[],promoPh:[],comment:'',share:{our:'',all:''},promoAll:null,qph:{plan:[],pall:[],share:[],posm:[]}});
+let S={rv:0,rvd:{},mi:0,sv:newSv(),svs:1,role:'mch',scr:'login',store:3,period:'День',online:true,geo:0,v:newVisit(),chk:'c1',fb:{},name:'',role2:'',theme:null};
 try{const o=JSON.parse(localStorage.getItem('app-proto')||'null');if(o){S.fb=o.fb||{};S.name=o.name||'';S.role2=o.role2||'';S.theme=o.theme||null}}catch(e){}
 const persist=()=>{try{localStorage.setItem('app-proto',JSON.stringify({fb:S.fb,name:S.name,role2:S.role2,theme:S.theme}))}catch(e){}};
 const dark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -294,7 +297,10 @@ const elapsed=()=>{if(!S.v.start)return '00:00';const s=Math.floor((Date.now()-S
 const head=(t,sub,back,extra)=>'<div class="hd">'+(back?'<button class="ib" data-go="'+back+'" aria-label="Назад">'+I.back+'</button>':'')+'<div style="flex:1"><h2>'+t+'</h2>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(extra||'')+(S.v.start&&FLOW.includes(S.scr)?'<span class="timer" id="tmr">'+elapsed()+'</span>':'')+'</div>';
 const steps=n=>'<div class="steps">'+FLOW.map((_,i)=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div>';
 const oosN=()=>Object.values(S.v.sku).filter(x=>x&&x!=='ok').length;
-const missing=()=>{const m=[];if(!S.v.before.length)m.push('фото ДО');if(S.v.plan===null)m.push('відповідь про планограму');if(S.v.plan===false&&!S.v.reason)m.push('причина');if(S.v.promoAll===null)m.push('промо-цінники «Чистюля»');if(shareP()===null)m.push('частка полиці');if(!S.v.after.length)m.push('фото ПІСЛЯ');return m};
+const missing=()=>{const m=[];if(!S.v.before.length)m.push('фото ДО');if(S.v.plan===null)m.push('відповідь про планограму');if(S.v.plan===false&&!S.v.reason)m.push('причина');if(S.v.promoAll===null)m.push('промо-цінники «Чистюля»');if(shareP()===null)m.push('частка полиці');if(qMiss().length)m.push('фото в анкеті ('+qMiss().length+' питання)');if(!S.v.after.length)m.push('фото ПІСЛЯ');return m};
+const QPH={plan:[1,'Фото полиці з планограмою'],pall:[1,'Фото цінників'],share:[2,'Уся полиця категорії, зліва направо'],posm:[0,'Фото POSM']};
+const qph=k=>{const n=S.v.qph[k].length,[mn,hint]=QPH[k];return '<div class="qph"><div class="row" style="justify-content:space-between"><span class="m">'+I.cam+' Фото-підтвердження · '+(mn?'обовʼязково, від '+mn:'за бажанням')+'</span><b class="'+(n>=mn?'okv':'lowv')+'">'+n+(mn?' / '+mn:'')+'</b></div><div class="photos">'+S.v.qph[k].map((_,i)=>'<div class="phw">'+photo(i+(k.length*3),false)+'<button class="phx" data-qdel="'+k+'" data-i="'+i+'" aria-label="Видалити фото">×</button></div>').join('')+(n<6?'<button class="addph" data-act="qshot" data-k="'+k+'">'+I.cam+'<br>'+(n?'Ще фото':hint)+'</button>':'')+'</div></div>'};
+const qMiss=()=>Object.entries(QPH).filter(([k,[mn]])=>S.v.qph[k].length<mn).map(([k])=>k);
 const shareP=()=>{const a=parseFloat(String(S.v.share.our).replace(',','.')),b=parseFloat(String(S.v.share.all).replace(',','.'));return a>=0&&b>0?Math.round(a/b*100):null};
 const shareBox=()=>{const p=shareP();return p===null?'<span class="m">Введіть обидва числа</span>':'<b style="font-size:22px">'+p+'%</b> <span class="pill '+(p>=40?'ok2':'skip')+'">'+(p>=40?'✓ ціль 40% виконано':'✗ нижче цілі 40%')+'</span>'};
 const nextStore=()=>STORES.find(s=>s.st==='plan'||s.st==='now');
@@ -336,7 +342,7 @@ before:()=>head('Фото ДО','Крок 1 з 4 · зніміть полицю 
  <div class="cta"><button class="btn" data-go="audit" ${S.v.before.length?'':'disabled'}>Далі: аудит полиці</button></div>`,
 audit:()=>head('Аудит полиці','Крок 2 з 4 · анкета «Стандарт»',0,'<button class="ib" data-act="std" aria-label="Стандарт викладки">'+I.book+'</button>')+steps(1)+`
  <div class="q"><b>Викладка відповідає планограмі? <small>*</small></b><div class="yn"><button class="opt ${S.v.plan===true?'on':''}" data-plan="1">Так</button><button class="opt ${S.v.plan===false?'on':''}" data-plan="0">Ні</button></div>
- ${S.v.plan===false?'<div class="chips">'+REASONS.map(r=>'<button class="'+(S.v.reason===r?'on':'')+'" data-reason="'+r+'">'+r+'</button>').join('')+'</div>':''}</div>
+ ${S.v.plan===false?'<div class="chips">'+REASONS.map(r=>'<button class="'+(S.v.reason===r?'on':'')+'" data-reason="'+r+'">'+r+'</button>').join('')+'</div>':''}${qph('plan')}</div>
  <div class="sec" style="margin-top:14px">Товари <span class="m">${SKU.length-oosN()} з ${SKU.length} на полиці</span></div>
  ${SKU.map((p,i)=>{const st=S.v.sku[i]||'ok',f=S.v.face[i]??p.t,pr=S.v.price[i]??p.p;return '<div class="q sk"><div class="row" style="align-items:flex-start"><b style="flex:1;margin:0">'+p.n+'</b><button class="tg '+(st==='ok'?'on':'')+'" data-sku="'+i+'" aria-label="Є на полиці"></button></div>'
   +(st==='ok'?'<div class="sku"><span class="m">Фейсинги · ціль '+p.t+'</span><span class="stepper"><button data-face="'+i+'" data-d="-1">−</button><span class="'+(f<p.t?'lowv':'')+'">'+f+'</span><button data-face="'+i+'" data-d="1">+</button></span></div>'
@@ -345,10 +351,10 @@ audit:()=>head('Аудит полиці','Крок 2 з 4 · анкета «Ст
   :'<div class="m" style="margin:8px 0 0">Немає на полиці. Чому?</div><div class="chips" style="margin-top:6px">'+OOS.map(r=>'<button class="'+(st===r?'on':'')+'" data-oos="'+i+'" data-r="'+r+'">'+r+'</button>').join('')+'</div>')+'</div>'}).join('')}
  <div class="sec" style="margin-top:14px">Анкета від менеджера</div>
  <div class="card acc"><span class="m">Промо-тиждень «Чистюля» · 16–22 грудня</span><div style="margin-top:6px"><b>Мета:</b> частка полиці «Чистюля» не менше 40%</div><div><b>Завдання:</b> перевірте промо-цінники та порахуйте фейсинги в категорії «Миття посуду»</div></div>
- <div class="q" style="margin-top:10px"><b>Жовті промо-цінники стоять на всіх SKU «Чистюля»? <small>*</small></b><div class="yn"><button class="opt ${S.v.promoAll===true?'on':''}" data-pall="1">Так</button><button class="opt ${S.v.promoAll===false?'on':''}" data-pall="0">Ні</button></div></div>
- <div class="q"><b>Частка полиці «Чистюля» <small>*</small></b><div class="grid2" style="margin-top:0"><label class="field" style="margin:0"><span>Наші фейсинги</span><input inputmode="numeric" data-share="our" value="${esc(S.v.share.our)}"></label><label class="field" style="margin:0"><span>Усього на полиці</span><input inputmode="numeric" data-share="all" value="${esc(S.v.share.all)}"></label></div><div id="shareRes" style="margin-top:10px">${shareBox()}</div></div>
- <div class="q"><b>POSM (воблери, шелфтокери) на місці?</b><div class="yn"><button class="opt ${S.v.posm===true?'on':''}" data-posm="1">Так</button><button class="opt ${S.v.posm===false?'on':''}" data-posm="0">Ні</button></div></div>
- <div class="cta"><button class="btn" data-go="after">Далі: фото ПІСЛЯ</button>${(S.v.plan===null||(S.v.plan===false&&!S.v.reason)||S.v.promoAll===null||shareP()===null)?'<p class="m center" style="margin:6px 0 0">Питання з <span style="color:var(--down)">*</span> обовʼязкові: без них не вийде зробити чек-аут</p>':''}</div>`,
+ <div class="q" style="margin-top:10px"><b>Жовті промо-цінники стоять на всіх SKU «Чистюля»? <small>*</small></b><div class="yn"><button class="opt ${S.v.promoAll===true?'on':''}" data-pall="1">Так</button><button class="opt ${S.v.promoAll===false?'on':''}" data-pall="0">Ні</button></div>${qph('pall')}</div>
+ <div class="q"><b>Частка полиці «Чистюля» <small>*</small></b><div class="grid2" style="margin-top:0"><label class="field" style="margin:0"><span>Наші фейсинги</span><input inputmode="numeric" data-share="our" value="${esc(S.v.share.our)}"></label><label class="field" style="margin:0"><span>Усього на полиці</span><input inputmode="numeric" data-share="all" value="${esc(S.v.share.all)}"></label></div><div id="shareRes" style="margin-top:10px">${shareBox()}</div>${qph('share')}</div>
+ <div class="q"><b>POSM (воблери, шелфтокери) на місці?</b><div class="yn"><button class="opt ${S.v.posm===true?'on':''}" data-posm="1">Так</button><button class="opt ${S.v.posm===false?'on':''}" data-posm="0">Ні</button></div>${qph('posm')}</div>
+ <div class="cta"><button class="btn" data-go="after">Далі: фото ПІСЛЯ</button>${(S.v.plan===null||(S.v.plan===false&&!S.v.reason)||S.v.promoAll===null||shareP()===null||qMiss().length)?'<p class="m center" style="margin:6px 0 0">Питання з <span style="color:var(--down)">*</span> обовʼязкові: без них не вийде зробити чек-аут</p>':''}</div>`,
 after:()=>head('Фото ПІСЛЯ','Крок 3 з 4 · результат вашої роботи')+steps(2)+`
  <div class="card"><b>Викладка ПІСЛЯ</b> <small class="m">обовʼязково</small><div class="photos">${S.v.after.map((_,i)=>photo(i+2)).join('')}<button class="addph" data-act="shot" data-k="after">${I.cam}<br>Зробити фото</button></div>
  ${S.v.after.length&&S.v.before.length?'<button class="btn ghost" style="margin-top:10px;min-height:44px" data-act="cmp">Порівняти ДО і ПІСЛЯ</button>':''}</div>
@@ -358,7 +364,7 @@ after:()=>head('Фото ПІСЛЯ','Крок 3 з 4 · результат ва
 finish:()=>{const m=missing();return head('Завершення','Крок 4 з 4 · перевірте і надішліть')+steps(3)+`
  <div class="card acc"><span class="m">${store().n}, ${store().a}</span><div class="big" style="margin-top:4px">${elapsed()} у точці</div><div class="m" style="margin-top:4px">Чек-ін 10:41 · у геозоні · GPS справжній</div></div>
  <div class="card"><div class="list">${[
-  ['Фото ДО / ПІСЛЯ',S.v.before.length+' / '+S.v.after.length],['Планограма',S.v.plan===null?'немає відповіді':S.v.plan?'так':'ні · '+(S.v.reason||'—')],['Відсутні товари (OOS)',oosN()?oosN()+' SKU':'немає'],['Фейсинги нижче цілі',SKU.filter((p,i)=>(S.v.face[i]??p.t)<p.t&&(S.v.sku[i]||'ok')==='ok').length+' SKU'],['Частка полиці «Чистюля»',shareP()===null?'—':shareP()+'% (ціль 40%)'],['POSM',S.v.posm===null?'—':S.v.posm?'на місці':'відсутній']
+  ['Фото ДО / ПІСЛЯ',S.v.before.length+' / '+S.v.after.length],['Планограма',S.v.plan===null?'немає відповіді':S.v.plan?'так':'ні · '+(S.v.reason||'—')],['Відсутні товари (OOS)',oosN()?oosN()+' SKU':'немає'],['Фейсинги нижче цілі',SKU.filter((p,i)=>(S.v.face[i]??p.t)<p.t&&(S.v.sku[i]||'ok')==='ok').length+' SKU'],['Частка полиці «Чистюля»',shareP()===null?'—':shareP()+'% (ціль 40%)'],['Фото в анкеті',Object.values(S.v.qph).reduce((a,x)=>a+x.length,0)+' фото'+(qMiss().length?' · бракує':'')],['POSM',S.v.posm===null?'—':S.v.posm?'на місці':'відсутній']
  ].map(r=>'<div class="li"><span style="flex:1" class="m">'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('')}</div></div>
  <label class="field"><span>Коментар для супервайзера</span><textarea id="cmt" placeholder="Наприклад: стійку привезуть завтра">${esc(S.v.comment)}</textarea></label>
  ${m.length?'<div class="card warnc" style="margin-top:10px"><b>Чек-аут неможливий</b><div class="m">Заповніть обовʼязкові: '+m.join(', ')+'</div><button class="btn ghost" style="margin-top:10px;min-height:44px" data-go="'+(m.includes('фото ДО')?'before':m.includes('фото ПІСЛЯ')&&m.length===1?'after':'audit')+'">Заповнити</button></div>':''}
@@ -382,11 +388,32 @@ team:()=>{const w=CHECKS.filter(c=>c.st==='wait').length;return `<div class="hd"
  <div class="map" style="height:150px"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--chip)"/><path d="M0 40h360M0 105h360M70 0v150M190 0v150M290 0v150" stroke="var(--card)" stroke-width="10"/>${[[95,60,'ОМ',0],[230,30,'АП',1],[300,120,'ОІ',2],[40,120,'НБ',3]].map(p=>'<g class="pin" data-mi="'+p[3]+'" role="button" aria-label="'+TEAM[p[3]].n+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="var(--ink)"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" font-size="10" font-weight="800" text-anchor="middle" fill="var(--bg)">'+p[2]+'</text></g>').join('')}</svg></div>
  <div class="sec">Мерчендайзери</div>
  ${TEAM.map((t,k)=>'<button class="stop" data-mi="'+k+'"><span class="av" style="width:38px;height:38px;font-size:13px">'+t.i+'</span><span style="flex:1"><b>'+t.n+'</b><span class="m">'+t.st+'</span><div class="minibar"><i style="width:'+t.done/t.plan*100+'%"></i></div></span><span style="text-align:right"><b>'+t.done+'/'+t.plan+'</b>'+(t.fl?'<span class="pill skip" style="display:block;margin-top:4px">'+t.fl+' пор.</span>':'')+'</span>'+I.go+'</button>').join('')}`},
+smv:()=>{const t=TEAM[S.mi],x=t.r[S.rv],k=S.rv,sd=S.mi*10+k,now=x[1]==='now';
+ const tt=x[2].replace('з ','').split('–'),ci=tt[0],co=now?null:tt[1];
+ const iss=t.issues.filter(i=>i[1]===x[0]),sh=iss.some(i=>/Короткий/.test(i[0])),geo=iss.some(i=>/геозон/.test(i[0])),oos=iss.some(i=>/Немає товару/.test(i[0]));
+ const mins=co?(+co.split(':')[0]*60+ +co.split(':')[1])-(+ci.split(':')[0]*60+ +ci.split(':')[1]):12;
+ const our=sh?4:9+sd%5,all=20+sd%7,pc=Math.round(our/all*100);
+ const th=(n,base,gap,cap)=>'<div class="vph">'+Array.from({length:n},(_,i)=>'<button data-big="'+(base+i)+'" data-gap="'+(gap?1:0)+'" data-cap="'+cap+'" aria-label="Відкрити фото">'+photo(base+i,gap)+'</button>').join('')+'</div>';
+ const A=[['Викладка відповідає планограмі?',sh?'Ні · немає місця':'Так',!sh,th(1,sd,sh,'Планограма')],
+  ['Наявність SKU',oos?'2 SKU немає · немає на складі':'Усі в наявності',!oos,''],
+  ['Частка полиці «Чистюля»',pc+'% ('+our+' з '+all+') · ціль 40%',pc>=40,th(sh?1:2+sd%2,sd+3,false,'Частка полиці')],
+  ['Промо-цінники на всіх SKU',sd%3?'Так':'Ні',!!(sd%3),now?'':th(1,sd+6,false,'Промо-цінники')],
+  ['POSM на місці',now?'ще не відповів':'Так',now?null:true,'']];
+ const key=S.mi+':'+k;
+ return head(x[0],t.n+' · '+(now?'візит триває':'візит завершено'),'smch')+`
+ <div class="card acc"><div class="row" style="justify-content:space-between"><span class="m">Чек-ін</span><span class="m">${now?'Зараз у точці':'Чек-аут'}</span></div><div class="row" style="justify-content:space-between"><div class="big">${ci}</div><div class="big">${co||'—'}</div></div><div class="m" style="margin-top:6px">${mins} хв у точці · ${geo?'поза геозоною, 640 м':'у геозоні, '+(18+sd*7%70)+' м'} · GPS справжній</div></div>
+ ${iss.length?'<div class="sec">Порушення</div>'+iss.map(i=>'<button class="stop"'+(i[2]?' data-chk="'+i[2]+'"':'')+'><span class="pill skip">!</span><span style="flex:1"><b>'+i[0]+'</b><span class="m">Автоматично позначив сервер</span></span>'+I.go+'</button>').join(''):'<div class="card" style="margin-top:10px"><b>Порушень немає</b><span class="m" style="display:block">Геозона, час і фото в межах правил</span></div>'}
+ <div class="sec">Фото ДО · ${sh?1:3}</div>${th(sh?1:3,sd+10,true,'Фото ДО')}
+ <div class="sec">Фото ПІСЛЯ · ${now?0:sh?1:2}</div>${now?'<div class="card m">Ще не зроблено, візит триває</div>':th(sh?1:2,sd+14,false,'Фото ПІСЛЯ')}
+ <div class="sec">Що заповнив мерчендайзер</div>
+ ${A.map(a=>'<div class="q"><div class="row" style="align-items:flex-start"><b style="flex:1;margin:0">'+a[0]+'</b>'+(a[2]===null?'':'<span class="pill '+(a[2]?'ok2':'skip')+'">'+(a[2]?'✓':'✗')+'</span>')+'</div><div style="margin-top:4px">'+a[1]+'</div>'+a[3]+'</div>').join('')}
+ ${sh?'<div class="card" style="margin-top:10px"><span class="m">Коментар мерчендайзера</span><div>Адміністратор попросив звільнити прохід, не встиг</div></div>':''}
+ ${now?'':S.rvd[key]?'<div class="card" style="margin-top:12px"><b>'+S.rvd[key]+'</b></div>':'<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="rvret">Повернути</button><button class="btn" data-act="rvok">Прийняти</button></div>'}`},
 smch:()=>{const t=TEAM[S.mi];const now=t.r.find(x=>x[1]==='now');return head(t.n,t.st,'team','<a class="ib" href="tel:'+t.ph.replace(/ /g,'')+'" aria-label="Подзвонити">'+I.phone+'</a>')+`
  <div class="card acc"><span class="m">Сьогодні</span><div class="big" style="margin-top:4px">${t.done} з ${t.plan} точок</div><div class="minibar" style="margin-top:10px;background:#fff3"><i style="width:${t.done/t.plan*100}%;background:var(--accInk)"></i></div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="m">${t.start?'Почав о '+t.start:'Ще не почав'}</span><span class="m">${now?'Зараз: '+now[0].split(',')[0]:''}</span></div></div>
  ${t.issues.length?'<div class="sec">Порушення</div>'+t.issues.map(x=>'<button class="stop"'+(x[2]?' data-chk="'+x[2]+'"':' data-act="call"')+'><span class="pill skip">!</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[1]+'</span></span>'+(x[2]?'<span class="gobtn">Перевірити</span>':'<span class="gobtn">Подзвонити</span>')+'</button>').join(''):'<div class="card" style="margin-top:12px"><b>Порушень немає</b><span class="m" style="display:block">Усі візити в межах правил</span></div>'}
  <div class="sec">Маршрут</div>
- ${t.r.map((x,k)=>'<div class="stop"><span class="av" style="width:30px;height:30px;font-size:12px;'+(x[1]==='plan'?'background:var(--chip);color:var(--ink)':'')+'">'+(x[1]==='done'?'✓':k+1)+'</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[2]+'</span></span><span class="pill'+(x[1]==='now'?' now':x[1]==='done'?' done':'')+'">'+({done:'виконано',now:'зараз тут',plan:'за планом'})[x[1]]+'</span></div>').join('')}
+ ${t.r.map((x,k)=>{const go=x[1]!=='plan',bad=t.issues.some(i=>i[1]===x[0]);return '<'+(go?'button data-rv="'+k+'"':'div')+' class="stop"><span class="av" style="width:30px;height:30px;font-size:12px;'+(x[1]==='plan'?'background:var(--chip);color:var(--ink)':'')+'">'+(x[1]==='done'?'✓':k+1)+'</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[2]+(go?' · '+(S.rvd[S.mi+':'+k]||'деталі візиту'):'')+'</span></span>'+(bad?'<span class="pill skip">!</span>':'')+'<span class="pill'+(x[1]==='now'?' now':x[1]==='done'?' done':'')+'">'+({done:'виконано',now:'зараз тут',plan:'за планом'})[x[1]]+'</span>'+(go?I.go:'')+'</'+(go?'button':'div')+'>'}).join('')}
  <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="newtask">Дати завдання</button><button class="btn" data-go="svisits">Запланувати візит</button></div>`},
 checks:()=>`<div class="hd"><h2>Перевірка візитів</h2><span class="pill">${CHECKS.filter(c=>c.st==='wait').length} чекає</span></div>
  <div class="seg" style="margin-bottom:10px">${['Чекають','З порушеннями','Прийняті','Повернуті'].map((f,i)=>'<button class="'+(i===0?'on':'')+'">'+f+'</button>').join('')}</div>
@@ -489,7 +516,7 @@ document.addEventListener('click',e=>{
  if(d.asrole){S.role=d.asrole;render(true);return}
  if(d.go){go(d.go);return}
  if(d.jump){const k=d.jump;if(k==='saudit'||k==='strain'){S.svs=k==='strain'?2:1;S.sv=newSv();S.sv.type=k==='strain'?'train':'audit'}if(k==='sdone'){S.sv.type=S.sv.type||'audit';if(!Object.keys(S.sv.score).length&&S.sv.type==='audit')AUD.forEach((_,i)=>S.sv.score[i]=i!==2);if(S.sv.type==='train'&&!Object.keys(S.sv.skills).length)SKILLS.forEach((_,i)=>S.sv.skills[i]=4)}
- if(FLOW.includes(k)||k==='done'){if(!S.v.start)S.v.start=Date.now();if(!S.v.before.length&&k!=='before')S.v.before=[1,2];if(k==='finish'||k==='done'){if(S.v.plan===null)S.v.plan=true;if(S.v.promoAll===null)S.v.promoAll=true;if(shareP()===null)S.v.share={our:'9',all:'20'};if(!S.v.after.length)S.v.after=[1]}}go(k);return}
+ if(FLOW.includes(k)||k==='done'){if(!S.v.start)S.v.start=Date.now();if(!S.v.before.length&&k!=='before')S.v.before=[1,2];if(k==='finish'||k==='done'){if(S.v.plan===null)S.v.plan=true;if(S.v.promoAll===null)S.v.promoAll=true;if(shareP()===null)S.v.share={our:'9',all:'20'};if(!S.v.after.length)S.v.after=[1];Object.entries(QPH).forEach(([q,[mn]])=>{while(S.v.qph[q].length<mn)S.v.qph[q].push(1)})}}go(k);return}
  if(d.store){S.store=+d.store;go('store');return}
  if(d.sv){S.svs=+d.sv;const s=SV.find(x=>x.id===S.svs);if(s.st==='done'){toast('Візит уже завершено');return}S.sv=newSv();go('sstore');return}
  if(d.svtype){S.sv.type=d.svtype;render(true);return}
@@ -502,6 +529,10 @@ document.addEventListener('click',e=>{
  if(d.sku){S.v.sku[d.sku]=(S.v.sku[d.sku]||'ok')==='ok'?'oos':'ok';render(true);return}
  if(d.oos){S.v.sku[d.oos]=d.r;render(true);return}
  if(d.face){const p=SKU[+d.face];S.v.face[d.face]=Math.max(0,(S.v.face[d.face]??p.t)+ +d.d);render(true);return}
+ if(d.rr){closeSheet();S.rvd[S.mi+':'+S.rv]='повернуто: '+d.rr.toLowerCase();render(true);toast('Повернуто, мерчендайзер отримає сповіщення');return}
+ if(d.qdel){S.v.qph[d.qdel].splice(+d.i,1);render(true);return}
+ if(d.rv!==undefined){S.rv=+d.rv;go('smv');return}
+ if(d.big!==undefined){sheet('<h3>'+esc(d.cap||'Фото')+'</h3><div style="margin-top:10px">'+photo(+d.big,d.gap==='1')+'</div><button class="btn ghost" data-act="close" style="margin-top:12px">Закрити</button>');return}
  if(d.promo){S.v.promo[d.promo]=!S.v.promo[d.promo];render(true);return}
  if(d.pall){S.v.promoAll=d.pall==='1';render(true);return}
  if(d.posm){S.v.posm=d.posm==='1';render(true);return}
@@ -514,6 +545,7 @@ document.addEventListener('click',e=>{
  else if(A==='sync'){toast(S.online?'Маршрут актуальний, змін немає':'Немає мережі, спробуємо пізніше')}
  else if(A==='skip'){sheet('<h3>Чому не можете відвідати?</h3><p class="m" style="margin:0 0 10px">Супервайзер побачить причину.</p><div class="card list">'+SKIP.map(r=>'<button class="li" data-skip="'+r+'"><span style="flex:1">'+r+'</span>'+I.go+'</button>').join('')+'</div><button class="btn ghost" data-act="close" style="margin-top:10px">Скасувати</button>')}
  else if(A==='checkin'){S.v=newVisit();S.v.start=Date.now();go('before');toast('Чек-ін записано')}
+ else if(A==='qshot'){const L=S.v.qph[d.k];if(L.length<6){L.push(1);render(true);toast('Фото додано до питання')}}
  else if(A==='shot'){const k=d.k;if(S.v[k].length<5){S.v[k].push(1);render(true)}}
  else if(A==='cmp'){sheet('<h3>ДО і ПІСЛЯ</h3><div class="grid2" style="margin-top:10px"><div>'+photo(0,true,'ДО')+'</div><div>'+photo(2,false,'ПІСЛЯ')+'</div></div><button class="btn ghost" data-act="close" style="margin-top:12px">Закрити</button>')}
  else if(A==='std'){sheet('<h3>Стандарт викладки</h3><div class="card list" style="margin-top:10px">'+[['Золота полиця','Флагмани бренду на рівні очей, 120–160 см'],['Блок бренду','Товари одного бренду стоять разом, не розкидані'],['Цінник','Під першим лівим фейсингом; в акцію жовтий цінник'],['FIFO','Новий товар ставиться позаду старого']].map(r=>'<div class="li"><span style="flex:1"><b style="display:block">'+r[0]+'</b><span class="m">'+r[1]+'</span></span></div>').join('')+'</div><button class="btn ghost" data-act="close" style="margin-top:10px">Зрозуміло</button>')}
@@ -535,6 +567,8 @@ document.addEventListener('click',e=>{
  else if(A==='kvis'){sheet('<h3>Візити сьогодні</h3><p class="m" style="margin:0 0 10px">Виконано '+TEAM.reduce((a,t)=>a+t.done,0)+' з '+TEAM.reduce((a,t)=>a+t.plan,0)+' за планом</p>'+TEAM.map((t,k)=>'<button class="stop" data-mi="'+k+'"><span class="av" style="width:34px;height:34px;font-size:12px">'+t.i+'</span><span style="flex:1"><b>'+t.n+'</b><div class="minibar"><i style="width:'+t.done/t.plan*100+'%"></i></div></span><b>'+t.done+'/'+t.plan+'</b>'+I.go+'</button>').join(''))}
  else if(A==='kfl'){sheet('<h3>Порушення сьогодні</h3>'+TEAM.flatMap((t,k)=>t.issues.map(x=>'<button class="stop" '+(x[2]?'data-chk="'+x[2]+'"':'data-mi="'+k+'"')+'><span class="pill skip">!</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+t.n+' · '+x[1]+'</span></span>'+I.go+'</button>')).join(''))}
  else if(A==='call'){toast('Дзвінок мерчендайзеру')}
+ else if(A==='rvok'){S.rvd[S.mi+':'+S.rv]='прийнято';render(true);toast('Візит прийнято')}
+ else if(A==='rvret'){sheet('<h3>Повернути на доопрацювання</h3><div class="chips">'+['Немає фото ПІСЛЯ','Фото розмите','Частка полиці порахована неправильно','Не виставлено промо-цінники'].map(r=>'<button data-rr="'+r+'">'+r+'</button>').join('')+'</div>')}
  else if(A==='close'){closeSheet()}
  if(d.rr||d.tw||d.td){t.classList.toggle('on');if(d.tw||d.td)t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}
 });

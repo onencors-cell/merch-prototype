@@ -39,6 +39,12 @@ h2{font-size:18px;margin:0 0 10px;font-weight:800}
 .tg{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0004}
 .tg.on{background:var(--up)}.tg.on::after{transform:translateX(18px)}
+.row{display:flex;align-items:center;gap:8px}
+.sheet{max-height:90vh;overflow-y:auto}
+.sel{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-weight:700;max-width:100%}
+.inp{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;box-sizing:border-box}
+.lnk{background:none;border:0;color:var(--ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 4px;min-height:36px}
+.btn:disabled{opacity:.35}
 .num{width:84px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:right;padding:0 10px;font-weight:700}
 /* chain */
 .chain{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:6px}
@@ -122,6 +128,13 @@ const LOG=[
  ['12:10','Доступ','Клієнт «Морошка» спробував відкрити план/факт · відмовлено (немає права)']
 ];
 const RULES=[['Радіус геозони','150','м'],['Мінімальна тривалість візиту','10','хв'],['Максимальна відстань між сусідніми чек-інами','40','км/год'],['Фото лише з камери, без галереї','',''],['Позначати підміну GPS і емулятор','',''],['Пропуск лише з причиною зі списку','',''],['Візит поза планом позначати окремо','','']];
+const WHO={team:['Команда «Оболонь»','Команда «Поділ»'],user:['Ольга Мельник','Андрій Петренко','Олег Іваненко','Наталія Бойко','Марія Шевчук','Дмитро Ткач','Юлія Кравець'],chain:['АТБ','Сільпо','Novus','METRO','Фора','EVA'],point:['TT-0106 METRO, просп. Степана Бандери, 23','TT-0110 Watsons, ТРЦ Dream','TT-0121 METRO, вул. Кирилівська, 82']};
+const WHOK={team:'Команда',user:'Співробітник',chain:'Мережа',point:'Точка'};
+let EXC=[{k:'chain',w:'METRO',r:0,v:'300',to:'',why:'Великі гіпермаркети з паркінгом'},{k:'user',w:'Олег Іваненко',r:1,v:'15',to:'2027-01-31',why:'Новий співробітник, на період навчання'},{k:'point',w:'TT-0110 Watsons, ТРЦ Dream',r:3,v:'off',to:'',why:'У ТРЦ немає мобільного звʼязку, фото з галереї після виходу'}];
+const ST=[['Фото',['3 місяці','6 місяців','12 місяців','24 місяці','36 місяців','без обмеження'],2,'Що далі',['перенести в архів','видалити'],0],['Якість фото',['оригінал','до 2 Мп','до 1 Мп'],1,'',null,0],['Візити й відповіді',['12 місяців','24 місяці','36 місяців','без обмеження'],3,'',null,0],['Версії АП',['останні 10','останні 20','усі версії'],2,'',null,0],['Журнал подій',['12 місяців','24 місяці','36 місяців'],1,'',null,0]];
+let SV={st:ST.map(x=>[x[2],x[5]]),bk:{freq:1,time:'02:00',keep:2,where:0},dirty:false,last:'21.12.2026, 02:00'};
+const BKF=['щогодини','щодня','щотижня'],BKK=['7 днів','14 днів','30 днів','90 днів'],BKW=['цей сервер','зовнішній диск','хмарне сховище'];
+const sel=(attr,opts,cur)=>'<select class="sel" '+attr+'>'+opts.map((o,i)=>'<option value="'+i+'"'+(i===cur?' selected':'')+'>'+o+'</option>').join('')+'</select>';
 const DATA=[['Клієнти (бренди)',3],['Мережі',18],['Торгові точки',412],['SKU',146],['Співробітники',41],['Адресні програми (версії)',14],['Візити за грудень',6120],['Відповіді анкет',48300],['Фото за грудень',27900],['Завдання',382]];
 const TABS=[['ctl','Керування'],['chain','Ланцюжок'],['state','Стан системи'],['log','Журнал подій'],['rules','Правила перевірки'],['data','Дані і зберігання'],['int','Інтеграції і доступ']];
 let S={tab:'ctl',run:'on',os:'win',auto:[true,true,true,true],con:['[08:00:02] Сервер запущено: http://0.0.0.0:8000','[08:00:03] База даних підключена (PostgreSQL 16)','[08:00:03] Сховище фото доступне: 1,8 ТБ з 4 ТБ','[08:02:11] АП v14 опубліковано, 7 пристроїв отримали оновлення'],node:0,fb:{},name:'',role:'',theme:null,logf:'Усі',rules:RULES.map(()=>true)};
@@ -164,12 +177,22 @@ state:()=>`<div class="grid g4">
 log:()=>{const types=['Усі',...new Set(LOG.map(l=>l[1]))];const L=LOG.filter(l=>S.logf==='Усі'||l[1]===S.logf);return `<div class="chips" style="margin:0 0 12px">${types.map(t=>'<button data-logf="'+t+'" class="'+(S.logf===t?'on':'')+'">'+t+'</button>').join('')}</div>
  <div class="card scroll"><table><thead><tr><th>Час</th><th>Тип</th><th>Подія</th></tr></thead><tbody>${L.map(l=>'<tr><td><b>'+l[0]+'</b></td><td><span class="pill '+(l[1]==='Порушення'?'bad':l[1]==='Доступ'?'w':'')+'">'+l[1]+'</span></td><td>'+l[2]+'</td></tr>').join('')}</tbody></table></div>
  <p class="m">Журнал зберігає кожну зміну даних: хто, коли, що змінив. Його не можна редагувати.</p>`},
-rules:()=>`<div class="card"><h2>Автоматичні позначки візитів</h2><p class="m" style="margin:-4px 0 8px">Сервер нічого не блокує, а лише позначає. Рішення ухвалює супервайзер.</p>
- ${RULES.map((r,i)=>'<div class="li"><b style="flex:1">'+r[0]+'</b>'+(r[1]?'<input class="num" value="'+r[1]+'" aria-label="'+r[0]+'"><span class="m" style="width:52px">'+r[2]+'</span>':'')+'<button class="tg '+(S.rules[i]?'on':'')+'" data-rule="'+i+'" aria-label="Увімкнено"></button></div>').join('')}
- <button class="btn" data-act="saverules" style="max-width:280px">Зберегти правила</button></div>`,
+rules:()=>`<div class="card"><h2>Автоматичні позначки візитів</h2><p class="m" style="margin:-4px 0 8px">Загальні правила для всіх. Сервер нічого не блокує, а лише позначає. Рішення ухвалює супервайзер.</p>
+ ${RULES.map((r,i)=>'<div class="li"><b style="flex:1">'+r[0]+'</b>'+(r[1]?'<input class="num" data-rv="'+i+'" inputmode="numeric" value="'+r[1]+'" aria-label="'+r[0]+'"><span class="m" style="width:52px">'+r[2]+'</span>':'')+'<button class="tg '+(S.rules[i]?'on':'')+'" data-rule="'+i+'" aria-label="Увімкнено"></button></div>').join('')}
+ <button class="btn" data-act="saverules" style="max-width:280px">Зберегти правила</button></div>
+ <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><h2 style="margin:0">Винятки</h2><p class="m" style="margin:4px 0 0">Точкові зміни для команди, співробітника, мережі або точки. Діють замість загального правила.</p></div><button class="btn" data-act="addexc" style="max-width:220px;margin:0">+ Додати виняток</button></div>
+ ${EXC.length?EXC.map((e,i)=>{const r=RULES[e.r];return '<div class="li" style="flex-wrap:wrap"><span class="pill">'+WHOK[e.k]+'</span><span style="flex:1;min-width:200px"><b>'+e.w+'</b><span class="m" style="display:block">'+r[0]+': '+(r[1]?r[1]+' '+r[2]+' → <b style="color:var(--ink)">'+e.v+' '+r[2]+'</b>':(e.v==='off'?'вимкнено':'увімкнено'))+(e.to?' · до '+e.to.split('-').reverse().join('.'):' · без терміну')+(e.why?' · '+e.why:'')+'</span></span><button class="lnk" data-exc="'+i+'">Змінити</button><button class="lnk" data-excdel="'+i+'" style="color:var(--down)">Видалити</button></div>'}).join(''):'<p class="m">Винятків немає, діють загальні правила.</p>'}
+ <p class="m" style="margin:10px 0 0">Якщо винятків кілька, діє найточніший: точка → співробітник → команда → мережа → загальне правило.</p></div>`,
 data:()=>`<div class="grid g2"><div class="card"><h2>Що зберігається</h2>${DATA.map(d=>'<div class="li"><span style="flex:1">'+d[0]+'</span><b>'+d[1].toLocaleString('uk-UA')+'</b></div>').join('')}</div>
- <div><div class="card"><h2>Звʼязки даних</h2><p style="margin:0">Клієнт (бренд) → Мережа → Торгова точка → Візит → Відповіді, Фото, Завдання.<br>Співробітник закріплений за точками через адресну програму.</p></div>
- <div class="card" style="margin-top:12px"><h2>Зберігання</h2>${[['Фото','12 місяців, потім архів'],['Візити й відповіді','без обмеження'],['Версії АП','усі версії'],['Резервні копії','щодня, 30 днів'],['Журнал подій','24 місяці']].map(d=>'<div class="li"><span style="flex:1">'+d[0]+'</span><span class="m">'+d[1]+'</span></div>').join('')}</div></div></div>`,
+ <div><div class="card"><h2>Зберігання</h2><p class="m" style="margin:-4px 0 6px">Скільки тримати дані. Старші дані сервер прибирає сам щоночі.</p>${ST.map((x,i)=>'<div class="li" style="flex-wrap:wrap"><span style="flex:1;min-width:140px">'+x[0]+'</span>'+sel('data-st="'+i+'"',x[1],SV.st[i][0])+(x[4]&&SV.st[i][0]<x[1].length-1?sel('data-st2="'+i+'"',x[4],SV.st[i][1]):'')+'</div>').join('')}</div>
+ <div class="card" style="margin-top:12px"><h2>Резервні копії</h2>
+  <div class="li"><span style="flex:1">Як часто</span>${sel('data-bk="freq"',BKF,SV.bk.freq)}</div>
+  ${SV.bk.freq?'<div class="li"><span style="flex:1">О котрій</span><input class="num" type="time" data-bkt="1" value="'+SV.bk.time+'" style="width:110px"></div>':''}
+  <div class="li"><span style="flex:1">Скільки зберігати</span>${sel('data-bk="keep"',BKK,SV.bk.keep)}</div>
+  <div class="li"><span style="flex:1">Куди</span>${sel('data-bk="where"',BKW,SV.bk.where)}</div>
+  <div class="li"><span class="dot"></span><span class="m" style="flex:1">Остання копія: ${SV.last} · 14,2 ГБ</span><button class="lnk" data-act="bknow">Зробити зараз</button></div>
+  <div class="grid g2" style="margin-top:8px"><button class="btn ghost" data-act="dreset" ${SV.dirty?'':'disabled'}>Скасувати</button><button class="btn" data-act="dsave" ${SV.dirty?'':'disabled'}>Зберегти</button></div></div>
+ <div class="card" style="margin-top:12px"><h2>Звʼязки даних</h2><p style="margin:0">Клієнт (бренд) → Мережа → Торгова точка → Візит → Відповіді, Фото, Завдання.<br>Співробітник закріплений за точками через адресну програму.</p></div></div></div>`,
 int:()=>`<div class="grid g3">
  <div class="card"><h2>Excel</h2><p style="margin:0 0 8px">Шаблони для завантаження й вивантаження.</p>${['АП (адресна програма)','План/факт чек-інів','Відповіді анкет','Фото з посиланнями'].map(x=>'<div class="li"><span style="flex:1">'+x+'</span><span class="pill">.xlsx</span></div>').join('')}</div>
  <div class="card"><h2>1С</h2><p style="margin:0 0 8px">Обмін раз на годину.</p>${[['З 1С','торгові точки, співробітники, SKU'],['У 1С','підсумки візитів (за потреби)']].map(x=>'<div class="li"><b style="width:52px">'+x[0]+'</b><span class="m" style="flex:1">'+x[1]+'</span></div>').join('')}<div class="li"><span class="dot w"></span><span class="m">Остання помилка: таймаут о 10:00</span></div></div>
@@ -208,10 +231,38 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,.dim');
  if(d.node){S.node=+d.node;render();return}
  if(d.logf){S.logf=d.logf;render();return}
  if(d.rule){S.rules[+d.rule]=!S.rules[+d.rule];render();return}
+ if(d.act==='addexc'){excSheet(-1);return}
+ if(d.exc){excSheet(+d.exc);return}
+ if(d.excdel){const e=EXC.splice(+d.excdel,1)[0];render();toast('Виняток для «'+e.w+'» видалено');return}
+ if(d.ek){D.k=d.ek;D.w=WHO[D.k][0];excSheet(D.i,true);return}
+ if(d.act==='excsave'){D.w=$('ew').value;D.r=+$('er').value;const r=RULES[D.r];D.v=r[1]?$('ev').value.trim():$('ev2').value;D.to=$('eto').value;D.why=$('ewhy').value.trim();if(r[1]&&!D.v){toast('Вкажіть значення');$('ev').focus();return}const e={k:D.k,w:D.w,r:D.r,v:D.v,to:D.to,why:D.why};if(D.i>=0)EXC[D.i]=e;else EXC.push(e);close();render();toast('Виняток збережено, діє з наступного візиту');return}
+ if(d.act==='bknow'){SV.last=new Date().toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});log('Резервна копія створена вручну');render();toast('Резервну копію створено');return}
+ if(d.act==='dsave'){SV.dirty=false;SV.saved=JSON.stringify([SV.st,SV.bk]);log('Налаштування зберігання змінено');render();toast('Збережено. Діє з наступного нічного прибирання');return}
+ if(d.act==='dreset'){const o=JSON.parse(SV.saved||JSON.stringify([ST.map(x=>[x[2],x[5]]),{freq:1,time:'02:00',keep:2,where:0}]));SV.st=o[0];SV.bk=o[1];SV.dirty=false;render();return}
  if(d.v){sv=d.v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return}
  if(d.frole){S.role=d.frole;persist();t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));const a=$('send');if(a)a.href=formUrl();return}
  if(d.act==='saverules')toast('Правила збережено, діють з наступного візиту');
  if(d.act==='fbsave'){const c=$('fbc').value.trim();if(!sv&&!c){toast('Оберіть варіант або напишіть');return}S.fb[S.tab]={v:sv||'alt',c};persist();render();openList(true)}
+});
+let D={};
+function excSheet(i,keep){if(!keep){D=i>=0?{...EXC[i],i}:{k:'team',w:WHO.team[0],r:0,v:'',to:'',why:'',i:-1}}
+ const r=RULES[D.r];
+ sheet('<h3>'+(D.i>=0?'Змінити виняток':'Новий виняток')+'</h3><div class="field"><span>Для кого</span><div class="chips" style="margin-top:0">'+Object.entries(WHOK).map(([k,n])=>'<button data-ek="'+k+'" class="'+(D.k===k?'on':'')+'">'+n+'</button>').join('')+'</div></div>'
+ +'<label class="field"><span>'+WHOK[D.k]+'</span><select class="sel" id="ew" style="width:100%">'+WHO[D.k].map(w=>'<option'+(w===D.w?' selected':'')+'>'+w+'</option>').join('')+'</select></label>'
+ +'<label class="field"><span>Правило</span><select class="sel" id="er" style="width:100%">'+RULES.map((x,j)=>'<option value="'+j+'"'+(j===D.r?' selected':'')+'>'+x[0]+'</option>').join('')+'</select></label>'
+ +'<div id="evb">'+evField()+'</div>'
+ +'<label class="field"><span>Діє до (необовʼязково)</span><input class="inp" type="date" id="eto" value="'+D.to+'"></label>'
+ +'<label class="field"><span>Причина</span><input class="inp" id="ewhy" value="'+esc(D.why||'')+'" placeholder="Наприклад: новий співробітник"></label>'
+ +'<button class="btn" data-act="excsave">Зберегти виняток</button><button class="btn ghost" data-act="close">Скасувати</button>')}
+function evField(){const r=RULES[D.r];return r[1]?'<label class="field"><span>Нове значення · загальне '+r[1]+' '+r[2]+'</span><input class="inp" id="ev" inputmode="numeric" value="'+esc(D.v&&D.v!=='off'&&D.v!=='on'?D.v:'')+'" placeholder="'+r[1]+'"></label>':'<label class="field"><span>Для цього винятку</span><select class="sel" id="ev2" style="width:100%"><option value="off"'+(D.v!=='on'?' selected':'')+'>Вимкнути правило</option><option value="on"'+(D.v==='on'?' selected':'')+'>Увімкнути правило</option></select></label>'}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(t.id==='er'){D.r=+t.value;D.v='';$('evb').innerHTML=evField();return}
+ if(t.id==='ew'){D.w=t.value;return}
+ if(d.st){SV.st[+d.st][0]=+t.value;SV.dirty=true;render();return}
+ if(d.st2){SV.st[+d.st2][1]=+t.value;SV.dirty=true;render();return}
+ if(d.bk){SV.bk[d.bk]=+t.value;SV.dirty=true;render();return}
+ if(d.bkt){SV.bk.time=t.value;SV.dirty=true;render();return}
+ if(d.rv){RULES[+d.rv][1]=t.value;return}
 });
 document.addEventListener('input',e=>{if(e.target.id==='fbn'){S.name=e.target.value;persist();const a=$('send');if(a)a.href=formUrl()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
