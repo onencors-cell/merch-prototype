@@ -177,6 +177,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .sk b{font-size:14px}
 a.ib{color:inherit}
 .mtools a{width:36px;height:36px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ink);text-decoration:none;font-weight:800}
+.acc .pill{background:color-mix(in srgb,var(--accInk) 20%,transparent);color:inherit}.acc .pill.done{background:var(--accInk);color:var(--acc)}.acc .pill.skip{background:transparent}
 </style>
 
 </head>
@@ -265,8 +266,8 @@ const CHECKS=[
  {id:'c3',who:'Ольга Мельник',ttn:'Сільпо, Оболонський 1Б',tm:'09:52–10:20',dur:'28 хв',fl:[],plan:'Так',oos:1,st:'wait'},
  {id:'c4',who:'Наталія Бойко',ttn:'Фора, Північна 2',tm:'вчора 17:02–17:30',dur:'28 хв',fl:[],plan:'Так',oos:0,st:'wait'}
 ];
-const MCH_SCR={login:'Вхід',today:'Сьогодні (маршрут)',store:'Картка ТТ',checkin:'Чек-ін',before:'Фото ДО',audit:'Аудит полиці',after:'Фото ПІСЛЯ',finish:'Завершення візиту',done:'Візит надіслано',stores:'Торгові точки',tasks:'Завдання',profile:'Профіль'};
-const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',smch:'СВМ: Мерчендайзер',smv:'СВМ: Візит мерчендайзера',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
+const MCH_SCR={login:'Вхід',today:'Сьогодні (маршрут)',store:'Картка ТТ',checkin:'Чек-ін',before:'Фото ДО',audit:'Аудит полиці',after:'Фото ПІСЛЯ',finish:'Завершення візиту',done:'Візит надіслано',stores:'Торгові точки',tasks:'Завдання',profile:'Профіль',rating:'Мій рейтинг'};
+const SVM_SCR={team:'СВМ: Команда',svisits:'СВМ: Мої візити',sstore:'СВМ: Точка і тип візиту',saudit:'СВМ: Візит-перевірка',strain:'СВМ: Польове навчання',sdone:'СВМ: Візит завершено',checks:'СВМ: Перевірка',check:'СВМ: Візит на перевірці',smch:'СВМ: Мерчендайзер',smv:'СВМ: Візит мерчендайзера',srating:'СВМ: Рейтинг команди',srmch:'СВМ: Рейтинг мерчендайзера',svmtasks:'СВМ: Завдання',svmprofile:'СВМ: Профіль'};
 const SCR=Object.assign({},MCH_SCR,SVM_SCR);
 const FLOW=['before','audit','after','finish'];
 const SV=[
@@ -306,6 +307,33 @@ const shareBox=()=>{const p=shareP();return p===null?'<span class="m">Введі
 const nextStore=()=>STORES.find(s=>s.st==='plan'||s.st==='now');
 const mapSvg=(h,zone,me)=>'<div class="map" style="height:'+h+'px"><svg viewBox="0 0 360 '+h+'" preserveAspectRatio="xMidYMid slice"><rect width="360" height="'+h+'" fill="var(--chip)"/><path d="M0 '+(h*.27)+'h360M0 '+(h*.7)+'h360M70 0v'+h+'M190 0v'+h+'M290 0v'+h+'" stroke="var(--card)" stroke-width="10"/><path d="M0 '+(h*.48)+'h360M130 0v'+h+'M240 0v'+h+'" stroke="var(--card)" stroke-width="4"/>'+(zone?'<circle cx="190" cy="'+(h*.48)+'" r="'+(h*.32)+'" fill="var(--up)" fill-opacity=".14" stroke="var(--up)" stroke-dasharray="4 4"/>':'')+'<circle cx="190" cy="'+(h*.48)+'" r="9" fill="var(--ink)"/>'+(me?'<circle cx="214" cy="'+(h*.58)+'" r="8" fill="#2c6fbf" stroke="#fff" stroke-width="3"/>':'')+'</svg></div>';
 
+/* ---------- Рейтинг (ті самі ваги, що на сайті) ---------- */
+const RKW=[['pf','Виконання маршруту',60],['viol','Візити без порушень',15],['ans','Анкети: цілі виконано',15],['photo','Фото за стандартом',10]];
+const RKS={pf:'маршрут',viol:'порушення',ans:'анкети',photo:'фото'};
+const RKB1=87,RKB2=83;
+const RKT={pf:'Проходьте всі точки маршруту. Якщо ТТ зачинена, оберіть причину і зробіть фото: супервайзер зможе зарахувати візит.',viol:'Відмічайтеся в межах геозони і не завершуйте візит раніше норми часу.',ans:'Перед чек-аутом звірте відповіді з ціллю: що нижче цілі, ще можна виправити на полиці.',photo:'Робіть усі фото, яких просить анкета: потрібну кількість видно біля питання.'};
+const RKP=[ /* порядок як у TEAM */
+ {tot:80.7,prev:87.4,v:{pf:[85,'55 з 65 візитів за планом','пропущено візитів: 10'],viol:[79,'44 з 56 візитів без порушень','візитів з порушеннями: 12'],ans:[86,'373 з 433 відповідей досягли цілі','відповідей нижче цілі: 60'],photo:[52,'50 з 56 візитів із фото','питань без потрібних фото: 21']}},
+ {tot:82.1,prev:85.9,v:{pf:[84,'43 з 51 візиту за планом','пропущено візитів: 8'],viol:[78,'35 з 45 візитів без порушень','візитів з порушеннями: 10'],ans:[85,'185 з 218 відповідей досягли цілі','відповідей нижче цілі: 33'],photo:[71,'41 з 45 візитів із фото','питань без потрібних фото: 9']}},
+ {tot:85.5,prev:85.4,v:{pf:[90,'46 з 51 візиту за планом','пропущено візитів: 5'],viol:[83,'38 з 46 візитів без порушень','візитів з порушеннями: 8'],ans:[88,'269 з 307 відповідей досягли цілі','відповідей нижче цілі: 38'],photo:[59,'42 з 46 візитів із фото','питань без потрібних фото: 15']}},
+ {tot:89.5,prev:88.0,v:{pf:[95,'52 з 55 візитів за планом','пропущено візитів: 3'],viol:[85,'45 з 53 візитів без порушень','візитів з порушеннями: 8'],ans:[89,'371 з 415 відповідей досягли цілі','відповідей нижче цілі: 44'],photo:[66,'48 з 53 візитів із фото','питань без потрібних фото: 13']}}];
+const f1=x=>x.toFixed(1).replace('.',',');
+const rkBand=t=>t>=RKB1?1:t>=RKB2?2:3;
+const rkPill=b=>'<span class="pill '+['','done','','skip'][b]+'">'+['','1 · кращий','2 · середній','3 · слабкий'][b]+'</span>';
+const rkParts=i=>RKW.map(([k,n,w])=>{const [v,why,lost]=RKP[i].v[k];const pts=v*w/100;return {k,n,w,v,why,lost,pts,lose:w-pts}}).sort((a,b)=>b.lose-a.lose);
+const rkPlace=i=>RKP.map((r,j)=>[r.tot,j]).sort((a,b)=>b[0]-a[0]).findIndex(x=>x[1]===i)+1;
+const rkDelta=i=>{const d=RKP[i].tot-RKP[i].prev;return '<span class="'+(d>=0?'up':'down')+'">'+(d>=0?'↗ +':'↘ −')+f1(Math.abs(d))+' за місяць</span>'};
+const RKCASE={pf:['Не відвідано · причину не вказано','Не відвідано · ТТ зачинено, без фото'],viol:['Чек-ін поза геозоною, 410 м','Візит коротший за норму: 9 хв із 25','Фото зроблено не в часі візиту'],ans:['Частка полиці 31% при цілі 40%','Фейсинги 4 при цілі 6','Промо-цінник відсутній'],photo:['Частка полиці: 1 фото з 2','Планограма: немає фото','Фото ПІСЛЯ не зроблено']};
+function rkCases(i,k){const r=TEAM[i].r,c=RKCASE[k],days=['18 гру','17 гру','16 гру','13 гру','12 гру','11 гру'];return days.slice(0,k==='pf'?3:5).map((d,j)=>'<div class="li"><span style="flex:1"><b>'+r[(j*2+i)%r.length][0]+'</b><span class="m" style="display:block">'+d+' · '+c[(j+i)%c.length]+'</span></span></div>').join('')}
+function rkView(i,mine){const R=RKP[i],b=rkBand(R.tot),ps=rkParts(i),need=b===1?0:(b===2?RKB1:RKB2)-R.tot;
+ return `<div class="card acc"><span class="m">${mine?'Мій рейтинг':'Рейтинг'} · грудень</span><div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><div class="big" style="font-size:40px">${f1(R.tot)}</div><span class="m">з 100</span></div>
+ <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${rkPill(b)}<span class="m">Місце в команді: ${rkPlace(i)} з ${RKP.length}</span></div>
+ <div class="m" style="margin-top:8px">${b===1?'Ви в кращій групі. Тримайте рівень.':'До рейтингу '+(b-1)+' бракує '+f1(need)+' бала'} · ${rkDelta(i)}</div></div>
+ <div class="sec">Де ${mine?'я втратив':'втрачено'} бали</div>
+ ${ps.map((p,j)=>'<button class="card rkm" data-rkk="'+p.k+'" style="text-align:left;width:100%;display:block;margin-top:8px"><div class="row" style="justify-content:space-between"><b>'+p.n+'</b><b>'+f1(p.pts)+' / '+p.w+'</b></div><div class="minibar"><i style="width:'+p.v+'%;'+(p.v<80?'background:var(--down)':'')+'"></i></div><div class="m" style="margin-top:6px">'+p.v+'% · '+p.why+'</div>'+(p.lose>.05?'<div class="down" style="font-size:13px;margin-top:2px">−'+f1(p.lose)+' бала · '+p.lost+'</div>':'')+(j===0&&mine?'<div style="margin-top:8px;font-size:13px"><b>Як підняти:</b> '+RKT[p.k]+'</div>':'')+'<div class="row" style="justify-content:space-between;margin-top:6px"><span class="m">Показати випадки</span>'+I.go+'</div></button>').join('')}
+ <div class="sec">Як рахується</div>
+ <div class="card list">${RKW.map(([k,n,w])=>'<div class="li"><span style="flex:1">'+n+'</span><b>'+w+'%</b></div>').join('')}<div class="li"><span class="m" style="flex:1">Рейтинг 1 від ${RKB1} балів, рейтинг 2 від ${RKB2}, нижче — рейтинг 3. Ваги задає менеджер на сайті.</span></div></div>`}
+const rkCard=(i,go)=>{const R=RKP[i],b=rkBand(R.tot),w=rkParts(i)[0];return '<button class="card rkc" data-go="'+go+'" style="display:block;width:100%;text-align:left;margin-top:10px"><div class="row" style="justify-content:space-between"><span class="m">Мій рейтинг · грудень</span>'+rkPill(b)+'</div><div class="row" style="justify-content:space-between;align-items:baseline"><div class="big" style="font-size:26px">'+f1(R.tot)+'</div>'+rkDelta(i)+'</div><div class="row" style="justify-content:space-between;margin-top:4px"><span class="m">Найбільше втрачено: '+w.n.toLowerCase()+'</span>'+I.go+'</div></button>'};
 const V={
 login:()=>`<div class="login"><div class="logo">${I.logo}</div><h2>Добрий день</h2><p class="m" style="font-size:15px">Вхід для співробітника агентства</p>
  <label class="field"><span>Логін</span><input id="lg" value="${S.role==='svm'?'i.koval':'o.melnyk'}" autocomplete="off"></label>
@@ -319,7 +347,7 @@ today:()=>{const d=STORES.filter(s=>s.st==='done').length,nx=nextStore();return 
  ${nx?'<button class="card acc nextc" data-store="'+nx.id+'"><span class="m">Наступна точка · '+nx.t+'</span><div class="big" style="font-size:24px;margin-top:4px">'+nx.n+'</div><div class="m">'+nx.a+' · '+nx.d+'</div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="m">Маршрут: '+d+' з '+STORES.length+'</span><span class="gobtn">Відкрити '+I.go+'</span></div><div class="bar8"><i style="width:'+d/STORES.length*100+'%"></i></div></button>':'<div class="card acc"><div class="big">Маршрут виконано</div></div>'}
  <div class="row" style="justify-content:space-between;margin:12px 0 0"><span class="sync ${S.online?'':'off'}"><i></i>${S.online?'Синхронізовано о 08:02':'3 в черзі, чекаємо мережу'}</span><button class="m" data-act="sync">Оновити</button></div>
  <div class="grid2"><div class="card"><span class="m">Час у ТТ</span><div class="big" style="font-size:24px">27 хв</div><span class="up">↗ у нормі</span></div>
-  <div class="card"><span class="m">Фото надіслано</span><div class="big" style="font-size:24px">9</div><span class="${S.online?'up':'down'}">${S.online?'↗ усі дійшли':'↘ 3 чекають мережу'}</span></div></div>
+  <div class="card"><span class="m">Фото надіслано</span><div class="big" style="font-size:24px">9</div><span class="${S.online?'up':'down'}">${S.online?'↗ усі дійшли':'↘ 3 чекають мережу'}</span></div></div>${rkCard(0,'rating')}
  <div class="sec">Маршрут на сьогодні<button data-go="stores">Усі ТТ</button></div>
  ${STORES.map((s,i)=>'<button class="stop '+(s.st==='now'?'cur':'')+'" data-store="'+s.id+'"><span class="num">'+(i+1)+'</span><span style="flex:1"><b>'+s.n+', '+s.a+'</b><span class="m">'+s.t+' · '+s.d+(s.pr?' · <span style="color:var(--down)">'+s.pr+'</span>':'')+'</span></span>'+pill(s.st)+'</button>').join('')}`},
 store:()=>{const s=store();return head(s.n,s.a,'today')+mapSvg(140,true,true)+`
@@ -379,11 +407,13 @@ stores:()=>`<div class="hd"><h2>Торгові точки</h2><span class="m">24
 tasks:()=>`<div class="hd"><h2>Завдання</h2><span class="pill">${TASKS.filter(t=>!t.done&&t.who==='Ольга Мельник').length} відкрито</span></div>
  ${TASKS.filter(t=>t.who==='Ольга Мельник').map(t=>{const i=TASKS.indexOf(t);return '<div class="card"><div class="row" style="align-items:flex-start"><button class="tg '+(t.done?'on':'')+'" data-task="'+i+'" aria-label="Виконано"></button><div style="flex:1"><b style="'+(t.done?'text-decoration:line-through;opacity:.5':'')+'">'+esc(t.t)+'</b><div class="m">'+esc(t.s)+'</div><div class="row" style="gap:6px;margin-top:8px"><span class="pill">'+esc(t.d)+'</span><span class="pill" style="'+(t.p==='Високий'?'background:var(--down);color:#fff':'')+'">'+t.p+'</span></div></div></div></div>'}).join('')}
  <p class="m center" style="margin-top:14px">Завдання ставить супервайзер у додатку або менеджер на сайті.</p>`,
-profile:()=>profile('Ольга Мельник','ОМ','Мерчендайзер · команда Ірини К.',['Візити в грудні','74 / 80','↗ 92% плану','up'],['Повернуто СВМ','2','↘ виправити','down']),
+profile:()=>profile('Ольга Мельник','ОМ','Мерчендайзер · команда Ірини К.',['Візити в грудні','74 / 80','↗ 92% плану','up'],['Повернуто СВМ','2','↘ виправити','down'],rkCard(0,'rating')),
+rating:()=>head('Мій рейтинг','Оновлюється після кожного прийнятого візиту',S.rkBack||'profile')+rkView(0,true),
 /* ---------- СВМ ---------- */
 team:()=>{const w=CHECKS.filter(c=>c.st==='wait').length;return `<div class="hd"><div class="av">ІК</div><div style="flex:1"><small>Пʼятниця, 20 грудня</small><h2 style="font-size:20px">Команда Оболонь</h2></div><button class="ib" data-go="svisits" aria-label="Мої візити">${I.pin}</button><button class="ib" data-go="checks" aria-label="Сповіщення">${I.bell}</button></div>
  ${w?'<button class="card acc nextc" data-go="checks"><span class="m">Чекають на перевірку</span><div class="big" style="margin-top:4px">'+w+' візити</div><div class="row" style="margin-top:8px;justify-content:space-between"><span class="m">'+CHECKS.filter(c=>c.st==='wait'&&c.fl.length).length+' з порушеннями</span><span class="gobtn">Перевірити '+I.go+'</span></div></button>':'<div class="card acc"><div class="big">Усе перевірено</div></div>'}
  <div class="grid2"><button class="card kpi" data-act="kvis"><span class="m">Візити сьогодні</span><div class="big" style="font-size:24px">${TEAM.reduce((a,t)=>a+t.done,0)} / ${TEAM.reduce((a,t)=>a+t.plan,0)}</div><span class="row" style="justify-content:space-between"><span class="up">↗ за графіком</span>${I.go}</span></button><button class="card kpi" data-act="kfl"><span class="m">Порушення</span><div class="big" style="font-size:24px">${TEAM.reduce((a,t)=>a+t.issues.length,0)}</div><span class="row" style="justify-content:space-between"><span class="down">↘ +2 до вчора</span>${I.go}</span></button></div>
+ ${(()=>{const t=RKP.reduce((a,r)=>a+r.tot,0)/RKP.length,b=rkBand(t);return '<button class="card rkc" data-go="srating" style="display:block;width:100%;text-align:left;margin-top:10px"><div class="row" style="justify-content:space-between"><span class="m">Рейтинг команди · грудень</span>'+rkPill(b)+'</div><div class="row" style="justify-content:space-between;align-items:baseline"><div class="big" style="font-size:26px">'+f1(t)+'</div><span class="m">1 місце з 2 команд</span></div><div class="row" style="justify-content:space-between;margin-top:4px"><span class="m">У рейтингу 3: '+RKP.filter(r=>rkBand(r.tot)===3).length+' з '+RKP.length+' МЧ</span>'+I.go+'</div></button>'})()}
  <div class="sec">Де команда зараз</div>
  <div class="map" style="height:150px"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--chip)"/><path d="M0 40h360M0 105h360M70 0v150M190 0v150M290 0v150" stroke="var(--card)" stroke-width="10"/>${[[95,60,'ОМ',0],[230,30,'АП',1],[300,120,'ОІ',2],[40,120,'НБ',3]].map(p=>'<g class="pin" data-mi="'+p[3]+'" role="button" aria-label="'+TEAM[p[3]].n+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="var(--ink)"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" font-size="10" font-weight="800" text-anchor="middle" fill="var(--bg)">'+p[2]+'</text></g>').join('')}</svg></div>
  <div class="sec">Мерчендайзери</div>
@@ -412,9 +442,17 @@ smv:()=>{const t=TEAM[S.mi],x=t.r[S.rv],k=S.rv,sd=S.mi*10+k,now=x[1]==='now';
 smch:()=>{const t=TEAM[S.mi];const now=t.r.find(x=>x[1]==='now');return head(t.n,t.st,'team','<a class="ib" href="tel:'+t.ph.replace(/ /g,'')+'" aria-label="Подзвонити">'+I.phone+'</a>')+`
  <div class="card acc"><span class="m">Сьогодні</span><div class="big" style="margin-top:4px">${t.done} з ${t.plan} точок</div><div class="minibar" style="margin-top:10px;background:#fff3"><i style="width:${t.done/t.plan*100}%;background:var(--accInk)"></i></div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="m">${t.start?'Почав о '+t.start:'Ще не почав'}</span><span class="m">${now?'Зараз: '+now[0].split(',')[0]:''}</span></div></div>
  ${t.issues.length?'<div class="sec">Порушення</div>'+t.issues.map(x=>'<button class="stop"'+(x[2]?' data-chk="'+x[2]+'"':' data-act="call"')+'><span class="pill skip">!</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[1]+'</span></span>'+(x[2]?'<span class="gobtn">Перевірити</span>':'<span class="gobtn">Подзвонити</span>')+'</button>').join(''):'<div class="card" style="margin-top:12px"><b>Порушень немає</b><span class="m" style="display:block">Усі візити в межах правил</span></div>'}
+ <button class="stop" data-rkmi="${S.mi}" style="margin-top:10px"><span style="flex:1"><b>Рейтинг за грудень: ${f1(RKP[S.mi].tot)}</b><span class="m">Найбільше втрачено: ${rkParts(S.mi)[0].n.toLowerCase()}</span></span>${rkPill(rkBand(RKP[S.mi].tot))}${I.go}</button>
  <div class="sec">Маршрут</div>
  ${t.r.map((x,k)=>{const go=x[1]!=='plan',bad=t.issues.some(i=>i[1]===x[0]);return '<'+(go?'button data-rv="'+k+'"':'div')+' class="stop"><span class="av" style="width:30px;height:30px;font-size:12px;'+(x[1]==='plan'?'background:var(--chip);color:var(--ink)':'')+'">'+(x[1]==='done'?'✓':k+1)+'</span><span style="flex:1"><b>'+x[0]+'</b><span class="m">'+x[2]+(go?' · '+(S.rvd[S.mi+':'+k]||'деталі візиту'):'')+'</span></span>'+(bad?'<span class="pill skip">!</span>':'')+'<span class="pill'+(x[1]==='now'?' now':x[1]==='done'?' done':'')+'">'+({done:'виконано',now:'зараз тут',plan:'за планом'})[x[1]]+'</span>'+(go?I.go:'')+'</'+(go?'button':'div')+'>'}).join('')}
  <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="newtask">Дати завдання</button><button class="btn" data-go="svisits">Запланувати візит</button></div>`},
+srating:()=>{const t=RKP.reduce((a,r)=>a+r.tot,0)/RKP.length,ord=RKP.map((r,i)=>i).sort((a,b)=>RKP[b].tot-RKP[a].tot);
+ const weak=RKW.map(([k,n,w])=>[n,RKP.reduce((a,r)=>a+r.v[k][0],0)/RKP.length]).sort((a,b)=>a[1]-b[1])[0];
+ return head('Рейтинг команди','Оболонь · грудень','team')+`<div class="card acc"><span class="m">Середній бал команди</span><div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><div class="big" style="font-size:40px">${f1(t)}</div><span class="m">з 100</span></div><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${rkPill(rkBand(t))}<span class="m">1 місце з 2 команд</span></div><div class="m" style="margin-top:8px">Найслабше в команді: ${weak[0].toLowerCase()}, ${Math.round(weak[1])}%</div></div>
+ <div class="sec">Мерчендайзери<span class="m">бал · зміна</span></div>
+ ${ord.map((i,k)=>{const R=RKP[i],w=rkParts(i)[0],d=R.tot-R.prev;return '<button class="stop" data-rkmi="'+i+'"><span class="num">'+(k+1)+'</span><span style="flex:1"><b>'+TEAM[i].n+'</b><span class="m">Рейтинг '+rkBand(R.tot)+' · слабке: '+RKS[w.k]+'</span></span><span style="text-align:right"><b class="'+(rkBand(R.tot)===3?'down':'')+'">'+f1(R.tot)+'</b><span class="'+(d>=0?'up':'down')+'" style="display:block;font-size:12px">'+(d>=0?'+':'−')+f1(Math.abs(d))+'</span></span>'+I.go+'</button>'}).join('')}
+ <p class="m center" style="margin-top:12px">Детальніше, з даними за кожним візитом, на сайті: розділ «Рейтинг».</p>`},
+srmch:()=>head(TEAM[S.mi].n,'Рейтинг за грудень','srating','<a class="ib" href="tel:'+TEAM[S.mi].ph.replace(/ /g,'')+'" aria-label="Подзвонити">'+I.phone+'</a>')+rkView(S.mi,false)+'<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-mi="'+S.mi+'">Маршрут сьогодні</button><button class="btn" data-act="newtask">Дати завдання</button></div>',
 checks:()=>`<div class="hd"><h2>Перевірка візитів</h2><span class="pill">${CHECKS.filter(c=>c.st==='wait').length} чекає</span></div>
  <div class="seg" style="margin-bottom:10px">${['Чекають','З порушеннями','Прийняті','Повернуті'].map((f,i)=>'<button class="'+(i===0?'on':'')+'">'+f+'</button>').join('')}</div>
  ${CHECKS.map(c=>'<button class="stop" data-chk="'+c.id+'"><span style="flex:1"><b>'+c.who+'</b><span class="m">'+c.ttn+' · '+c.tm+' · '+c.dur+'</span><span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">'+(c.fl.length?c.fl.map(f=>'<span class="pill skip">'+f+'</span>').join(''):'<span class="pill">без порушень</span>')+'</span></span>'+(c.st==='ok'?'<span class="pill done">прийнято</span>':c.st==='back'?'<span class="pill skip">повернуто</span>':I.go)+'</button>').join('')}`,
@@ -457,9 +495,9 @@ svmtasks:()=>`<div class="hd"><h2>Завдання команди</h2><button cl
  <div class="cta"><button class="btn" data-act="newtask">Нове завдання</button></div>`,
 svmprofile:()=>profile('Ірина Коваль','ІК','Супервайзер · команда Оболонь, 4 особи',['Перевірено за тиждень','86','↗ середньо за 3 год','up'],['Повернуто','5','6% візитів','down'])
 };
-function profile(n,i,r,a,b){return `<div class="hd"><h2>Профіль</h2></div>
+function profile(n,i,r,a,b,x){return `<div class="hd"><h2>Профіль</h2></div>
  <div class="card acc"><div class="row"><div class="av" style="width:52px;height:52px">${i}</div><div><b style="font-size:17px">${n}</b><div class="m">${r}</div></div></div></div>
- <div class="grid2">${[a,b].map(x=>'<div class="card"><span class="m">'+x[0]+'</span><div class="big" style="font-size:24px">'+x[1]+'</div><span class="'+x[3]+'">'+x[2]+'</span></div>').join('')}</div>
+ <div class="grid2">${[a,b].map(x=>'<div class="card"><span class="m">'+x[0]+'</span><div class="big" style="font-size:24px">'+x[1]+'</div><span class="'+x[3]+'">'+x[2]+'</span></div>').join('')}</div>${x||''}
  <div class="card list" style="margin-top:10px">
   <div class="li"><span style="flex:1"><b>Темна тема</b></span><button class="tg ${dark()?'on':''}" data-act="theme" aria-label="Темна тема"></button></div>
   <div class="li"><span style="flex:1"><b>Є інтернет</b><div class="m">Вимкніть, щоб побачити роботу без мережі</div></span><button class="tg ${S.online?'on':''}" data-act="net" aria-label="Інтернет"></button></div>
@@ -482,7 +520,7 @@ function render(keep){
  const n=window.FB?FB.count():0;$('fbAll').textContent='Мої відгуки'+(n?' ('+n+')':'');
  if(S.scr==='checkin'&&!S.geo)setTimeout(()=>{if(S.scr==='checkin'){S.geo=1;render(true)}},1400);
 }
-function go(s){if(s==='checkin')S.geo=0;if(SVM_SCR[s])S.role='svm';else if(s!=='login')S.role='mch';S.scr=s;closeSheet();render()}
+function go(s){if(s==='rating')S.rkBack=S.scr==='today'?'today':'profile';if(s==='checkin')S.geo=0;if(SVM_SCR[s])S.role='svm';else if(s!=='login')S.role='mch';S.scr=s;closeSheet();render()}
 
 /* sheets */
 let sv=null;
@@ -523,6 +561,8 @@ document.addEventListener('click',e=>{
  if(d.sc){S.sv.score[d.sc]=d.val==='1';render(true);return}
  if(d.sk){S.sv.skills[d.sk]=+d.val;render(true);return}
  if(d.chk){closeSheet();S.chk=d.chk;go('check');return}
+ if(d.rkmi!==undefined){S.mi=+d.rkmi;go('srmch');return}
+ if(d.rkk){const i=S.scr==='rating'?0:S.mi,p=rkParts(i).find(x=>x.k===d.rkk);sheet('<h3 style="margin:0 0 4px">'+p.n+'</h3><p class="m" style="margin:0 0 10px">'+p.v+'% · '+p.why+(p.lose>.05?' · −'+f1(p.lose)+' бала':'')+'</p><div class="card list">'+rkCases(i,p.k)+'</div><p class="m" style="margin:10px 0">Показано останні випадки. '+(S.scr==='rating'?'Якщо випадок зараховано помилково, напишіть супервайзеру.':'Повний список — на сайті, розділ «Рейтинг».')+'</p>'+(S.scr==='rating'?'<div style="font-size:14px;margin-bottom:12px"><b>Як підняти:</b> '+RKT[p.k]+'</div>':'')+'<button class="btn" data-act="close">Зрозуміло</button>');return}
  if(d.mi!==undefined){closeSheet();S.mi=+d.mi;go('smch');return}
  if(d.plan){S.v.plan=d.plan==='1';if(S.v.plan)S.v.reason=null;render(true);return}
  if(d.reason){S.v.reason=d.reason;render(true);return}
