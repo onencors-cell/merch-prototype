@@ -365,6 +365,7 @@ tr.fixed td{background:color-mix(in srgb,var(--up) 8%,transparent)}
 }
 @media(max-width:1100px){.sved{grid-template-columns:1fr}.sved .pv{position:static}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+input[type=range]{accent-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -440,6 +441,7 @@ const I={
  alert:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.01"/>',
  pin:'<path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
  logo:'<path d="M4 20V9l8-5 8 5v11"/><path d="M8 20v-6h8v6M8 11h8"/>'
 };
 
@@ -686,18 +688,19 @@ const PERMS=[
  ['Дашборди',[['ds_view','Перегляд'],['ds_conf','Налаштування графіків']]],
  ['Перевірка візитів',[['vr','Прийняти / повернути']]],
  ['Завдання',[['tk','Створення']]],
+ ['Рейтинг',[['rk_view','Перегляд'],['rk_conf','Показники й ваги']]],
  ['Довідники',[['dc','Редагування мереж, ТТ, SKU, клієнтів']]],
  ['Користувачі й ролі',[['us','Керування']]]];
 const ALLP=PERMS.flatMap(g=>g[1].map(x=>x[0]));
-const WRITE=['ap_upload','ap_edit','rt_assign','sv_build','ds_conf','vr','tk','dc','us'];
+const WRITE=['rk_conf','ap_upload','ap_edit','rt_assign','sv_build','ds_conf','vr','tk','dc','us'];
 const SCOPES={all:'Усі дані',team:'Своя команда',brands:'Свої бренди',points:'Свої точки'};
 const SITE={full:'Повний',view:'Лише перегляд',none:'Немає (лише додаток)'};
 let ROLES=[
  {id:'admin',n:'Адміністратор',scope:'all',site:'full',p:new Set(ALLP),who:'Віктор Гнатюк'},
  {id:'manager',n:'Менеджер',scope:'all',site:'full',p:new Set(ALLP.filter(x=>x!=='us'&&x!=='vr')),who:'Олена Савчук'},
- {id:'sv',n:'Супервайзер',scope:'team',site:'view',p:new Set(['ap_view','rt_view','pf_view','ph_view','sv_view','ds_view','vr','tk']),who:'Ірина Коваль'},
+ {id:'sv',n:'Супервайзер',scope:'team',site:'view',p:new Set(['ap_view','rt_view','pf_view','ph_view','sv_view','ds_view','vr','tk','rk_view']),who:'Ірина Коваль'},
  {id:'client',n:'Клієнт',scope:'brands',site:'view',p:new Set(['ph_view','ph_export','ds_view']),who:'Тарас Бондар'},
- {id:'merch',n:'Мерчендайзер',scope:'points',site:'none',p:new Set(['rt_view','ph_view']),who:'Ольга Мельник'}];
+ {id:'merch',n:'Мерчендайзер',scope:'points',site:'none',p:new Set(['rt_view','ph_view','rk_view']),who:'Ольга Мельник'}];
 const roleById=id=>ROLES.find(r=>r.id===id)||ROLES[0];
 
 /* точки й працівники: додаткові дані */
@@ -712,8 +715,8 @@ USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20
 {const pr=USERS.find(u=>u.n==='Павло Руденко');pr.fired='2026-11-02';pr.why='За власним бажанням';pr.dev=[];pr.hist.push(['02.11.2026','Сергій Литвин','Звільнено: за власним бажанням. 4 точки передано: Марія Шевчук'])}
 const genPw=()=>'Mch-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));
 /* ============ state ============ */
-const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження'};
-const S={moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
+const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг'};
+const S={rk:{tab:'m',per:'month',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
  page:'dashboard',role:'admin',theme:null,fb:{},name:'',frole:'',out:false,
  f:{per:'week',from:isoOf(13),to:isoOf(0),chain:'',client:'',sv:'',m:'',city:'',br:'',proj:''},
  chart:{m:'visits',g:'day',t:'bar'},
@@ -743,6 +746,7 @@ const NAV=[
  ['surveys','Анкети','survey',()=>can('sv_view')||can('sv_build')],
  ['answers','Відповіді анкет','check',()=>can('sv_view')||role().scope==='brands'&&can('ph_view')],
  ['tasks','Завдання','task',()=>can('tk')||can('pf_view')],
+ ['rating','Рейтинг','award',()=>can('rk_view')],
  ['dicts','Довідники','dict',()=>can('dc')||can('ap_view')],
  ['users','Користувачі й ролі','users',()=>can('us')],
  ['exports','Вивантаження','download',()=>can('pf_export')||can('ph_export')||can('ap_export')||can('ds_view')]];
@@ -1003,6 +1007,50 @@ function ansModal(x){const v=x.v;
  +'<div class="cmp"><div>'+photo(v.seed+x.q.id,x.ok===false,capOf(v,8))+'</div>'+(x.ph>1?'<div>'+photo(v.seed+x.q.id+1,false,capOf(v,9))+'</div>':'<div></div>')+'</div>'
  +'<div class="card" style="margin-top:12px"><dl class="kv" style="margin:0"><dt>Ціль</dt><dd>'+esc(x.exp)+'</dd><dt>Факт</dt><dd>'+esc(x.fact)+' '+resPill(x)+'</dd>'+(x.cm?'<dt>Причина</dt><dd>'+esc(x.cm)+'</dd>':'')+(showPeople()?'<dt>Мерчендайзер</dt><dd>'+esc(person(v.m).n)+' · ID '+v.m.toUpperCase()+'-'+(100+PEOPLE.findIndex(p=>p.id===v.m))+'</dd>':'')+'<dt>Анкета активна</dt><dd>'+perOf(x.o.tg)+'</dd></dl></div>'
  +'<div class="acts" style="justify-content:flex-end;margin-top:16px"><button type="button" class="b" data-act="ansVisit" data-id="'+v.id+'">Відкрити візит</button>'+B('Завантажити фото','ph_export',{pri:1,act:'exportOne'})+'</div>')}
+
+/* --- рейтинг --- */
+const RK_ALL={
+ pf:{n:'Виконання маршруту (план / факт)',u:'%',src:'План / факт',f:(vs)=>{const p=vs.filter(v=>v.st!=='extra'),d=p.filter(v=>v.st==='done');return {v:p.length?d.length/p.length*100:0,why:d.length+' з '+p.length+' візитів за планом виконано',lost:p.length-d.length+' візитів пропущено'}}},
+ viol:{n:'Візити без порушень',u:'%',src:'План / факт',f:(vs)=>{const f=vs.filter(isFact),ok=f.filter(v=>!v.flags.length);return {v:f.length?ok.length/f.length*100:0,why:ok.length+' з '+f.length+' візитів без порушень',lost:(f.length-ok.length)+' візитів з порушеннями'}}},
+ ans:{n:'Анкети: цілі виконано',u:'%',src:'Відповіді анкет',f:(vs)=>{const a=vs.flatMap(ansFor).filter(x=>x.ok!==null),ok=a.filter(x=>x.ok);return {v:a.length?ok.length/a.length*100:0,why:ok.length+' з '+a.length+' відповідей досягли цілі',lost:(a.length-ok.length)+' відповідей нижче цілі'}}},
+ photo:{n:'Фото за стандартом',u:'%',src:'Фотозвіти',f:(vs)=>{const f=vs.filter(isFact),ok=f.filter(v=>v.photos>0&&!v.flags.includes('ptime'));const a=vs.flatMap(ansFor).filter(x=>(x.need||0)>x.ph).length;return {v:f.length?Math.max(0,(ok.length-a)/f.length*100):0,why:ok.length+' з '+f.length+' візитів із фото; '+a+' питань без потрібних фото',lost:(f.length-ok.length+a)+' випадків без фото'}}},
+ time:{n:'Час у ТТ від норми',u:'%',src:'План / факт',f:(vs)=>{const f=vs.filter(v=>v.dur!=null);const r=avg(f.map(v=>Math.min(1,v.dur/v.pdur)))*100;return {v:r,why:'у середньому '+fmt(avg(f.map(v=>v.dur)))+' хв при нормі '+fmt(avg(f.map(v=>v.pdur)))+' хв',lost:f.filter(v=>v.dur<v.pdur*.8).length+' візитів коротші за 80% норми'}}},
+ oos:{n:'Наявність на полиці (без OOS)',u:'%',src:'Огляд',f:(vs)=>{const o=avg(vs.filter(v=>v.oos!=null).map(v=>v.oos));return {v:100-o*3,why:'OOS у середньому '+fmt(o,1)+'%',lost:'кожен 1% OOS знімає 3% показника'}}},
+ chk:{n:'Прийнято СВМ з першого разу',u:'%',src:'Перевірка візитів',f:(vs)=>{const c=vs.filter(v=>v.verdict==='ok'||v.verdict==='ret'),ok=c.filter(v=>v.verdict==='ok');return {v:c.length?ok.length/c.length*100:100,why:ok.length+' з '+c.length+' перевірених візитів прийнято',lost:(c.length-ok.length)+' повернуто на доопрацювання'}}}};
+let RK={m:[['pf',60],['viol',15],['ans',15],['photo',10]],b1:87,b2:83,ver:3,saved:'01.12.2026 · Олена Савчук'};
+const RKB={1:['ok','1 · кращий'],2:['warn','2 · середній'],3:['red','3 · слабкий']};
+function rkFor(vs){const tw=sum(RK.m.map(x=>+x[1]||0))||1;const parts=RK.m.map(([k,w])=>{const r=RK_ALL[k].f(vs),sc=Math.max(0,Math.min(100,r.v));return {k,w:+w||0,v:r.v,sc,why:r.why,lost:r.lost,pts:sc*(+w||0)/tw,max:(+w||0)/tw*100}});const tot=sum(parts.map(x=>x.pts));return {tot,band:tot>=RK.b1?1:tot>=RK.b2?2:3,parts}}
+function rkRows(){const F=S.rk,cur={per:F.per,from:F.from,to:F.to},ppl=scPeople().filter(p=>!F.sv||p.sv===F.sv);
+ return ppl.map(p=>{const vs=visitsFor({...cur,m:p.id}),pv=visitsFor({...cur,m:p.id},true);const r=rkFor(vs);return {p,vs,r,prev:pv.length?rkFor(pv).tot:null}}).filter(x=>x.vs.length).sort((a,b)=>b.r.tot-a.r.tot)}
+const bandPill=b=>pill(RKB[b][0],RKB[b][1]);
+P.rating=()=>{const F=S.rk,t=F.tab,conf=can('rk_conf');
+ const h=hdr('Рейтинг рахується з даних візитів, анкет і фото. Натисніть рядок, щоб побачити, звідки бали й де їх втрачено.','')
+ +tabs('rk.tab',[['m','Мерчендайзери'],['s','Супервайзери'],['c','Показники й ваги']],t)
+ +(t!=='c'?'<div class="fbar">'+seg('rk.per',[['week','Тиждень'],['month','Місяць']],F.per)+(role().scope==='all'?selF('rk.sv','Усі команди',SVS.map(s=>[s.id,s.team+' · '+s.n]),F.sv):'')+'</div>':'');
+ if(t==='c')return h+rkConf(conf);
+ const rows=rkRows();
+ if(t==='s'){const sv=SVS.filter(s=>role().scope==='all'||s.id===MY.team).map(s=>{const m=rows.filter(r=>r.p.sv===s.id);const tot=avg(m.map(r=>r.r.tot));return {s,m,tot,band:tot>=RK.b1?1:tot>=RK.b2?2:3}}).sort((a,b)=>b.tot-a.tot);
+  return h+'<section class="card"><div class="tw"><table><thead><tr><th>Місце</th><th>Супервайзер</th><th>Команда</th><th>Бал</th><th>Рейтинг</th><th>Мерчендайзерів у групах 1 / 2 / 3</th><th>Найслабший показник команди</th></tr></thead><tbody>'
+  +sv.map((x,i)=>{const wk=RK.m.map(([k])=>[k,avg(x.m.map(r=>r.r.parts.find(p=>p.k===k).sc))]).sort((a,b)=>a[1]-b[1])[0];return '<tr tabindex="0" data-rksv="'+x.s.id+'"><td><b>'+(i+1)+'</b></td><td><b>'+esc(x.s.n)+'</b></td><td>'+x.s.team+'</td><td class="tnum"><b>'+fmt(x.tot,1)+'</b></td><td>'+bandPill(x.band)+'</td><td class="tnum">'+[1,2,3].map(b=>x.m.filter(r=>r.r.band===b).length).join(' / ')+'</td><td>'+(wk?esc(RK_ALL[wk[0]].n)+' · '+fmt(wk[1],0)+'%':'—')+'</td></tr>'}).join('')
+  +'</tbody></table></div><p class="m" style="margin:10px 0 0">Бал супервайзера = середній бал мерчендайзерів його команди. Натисніть рядок, щоб побачити команду.</p></section>'}
+ return h+'<div class="sums">'+[1,2,3].map(b=>'<div class="sum"><b>'+rows.filter(r=>r.r.band===b).length+'</b><span>Рейтинг '+RKB[b][1]+'</span></div>').join('')+'<div class="sum"><b>'+RK.b1+' / '+RK.b2+'</b><span>Межі груп, балів</span></div></div>'
+ +'<section class="card"><div class="tw"><table><thead><tr><th>Місце</th><th>Мерчендайзер</th><th>Команда</th><th>Бал</th><th>Зміна</th><th>Рейтинг</th>'+RK.m.map(([k,w])=>'<th>'+esc(RK_ALL[k].n)+'<span class="m" style="display:block;font-weight:600">вага '+w+'%</span></th>').join('')+'</tr></thead><tbody>'
+ +(rows.length?rows.map((x,i)=>'<tr tabindex="0" data-rkm="'+x.p.id+'"><td><b>'+(i+1)+'</b></td><td><b>'+esc(x.p.n)+'</b></td><td>'+esc(svOf(x.p.sv).team)+'</td><td class="tnum"><b style="font-size:16px">'+fmt(x.r.tot,1)+'</b></td><td class="tnum">'+(x.prev==null?'—':delta(x.r.tot,x.prev,{abs:1,u:'',dec:1}).replace(/<span class="m">[^<]*<\/span>/,''))+'</td><td>'+bandPill(x.r.band)+'</td>'+x.r.parts.map(pt=>'<td class="tnum'+(pt.sc<80?' down':'')+'">'+fmt(pt.v,0)+'%</td>').join('')+'</tr>').join(''):'<tr><td colspan="9" class="empty">Немає даних</td></tr>')
+ +'</tbody></table></div></section>'};
+function rkConf(conf){const tw=sum(RK.m.map(x=>+x[1]||0)),dis=conf?'':' disabled',free=Object.keys(RK_ALL).filter(k=>!RK.m.some(x=>x[0]===k));
+ return '<section class="card"><div class="ptitle"><b>Показники та ваги</b><span class="m grow">Версія '+RK.ver+' · збережено '+RK.saved+'</span>'+(conf?'':pill('','лише перегляд'))+'</div>'
+ +RK.m.map(([k,w],i)=>'<div class="row" style="padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap"><span class="grow" style="min-width:220px"><b>'+esc(RK_ALL[k].n)+'</b><span class="m" style="display:block">Дані: '+RK_ALL[k].src+'. 100% показника = повний внесок ваги.</span></span><input type="range" min="0" max="100" step="5" value="'+w+'" data-rkw="'+i+'" style="width:160px"'+dis+' aria-label="Вага"><input class="inp" type="number" min="0" max="100" step="5" value="'+w+'" data-rkw="'+i+'" style="width:80px"'+dis+' aria-label="Вага, %"><span class="m">%</span>'+(conf?'<button type="button" class="ib sm" data-rkdel="'+i+'" aria-label="Прибрати показник">'+ic(I.x,16)+'</button>':'')+'</div>').join('')
+ +'<div class="row" style="padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;gap:10px"><span class="grow"><b>Сума ваг: <span id="rksum" class="'+(tw===100?'up':'down')+'">'+tw+'%</span></b>'+(tw!==100?'<span class="m" style="display:block">Має бути 100%. Зараз бали перераховуються пропорційно.</span>':'')+'</span>'
+ +(conf&&free.length?'<select class="sel" data-rkadd="1" aria-label="Додати показник"><option value="">+ Додати показник</option>'+free.map(k=>'<option value="'+k+'">'+esc(RK_ALL[k].n)+'</option>').join('')+'</select>':'')+'</div></section>'
+ +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Групи рейтингу</b></div><div class="row" style="gap:12px;flex-wrap:wrap"><label class="field" style="margin:0"><span>Рейтинг 1 · кращий, від балів</span><input class="inp" type="number" data-rkb="b1" value="'+RK.b1+'" style="width:120px"'+dis+'></label><label class="field" style="margin:0"><span>Рейтинг 2 · середній, від балів</span><input class="inp" type="number" data-rkb="b2" value="'+RK.b2+'" style="width:120px"'+dis+'></label><span class="m" style="align-self:end;padding-bottom:12px">Нижче '+RK.b2+' · рейтинг 3, слабкий</span></div>'
+ +'<p class="m" style="margin:12px 0 0">Зміни одразу видно в таблиці рейтингу. Мерчендайзери побачать новий розрахунок у додатку після збереження.</p>'
+ +(conf?'<div class="acts" style="margin-top:12px"><button type="button" class="b pri" data-act="rkSave"'+(tw===100?'':' disabled')+'>Зберегти й опублікувати</button></div>':'')+'</section>'}
+function rkDrawer(){const p=person(D.id),F=S.rk,vs=visitsFor({per:F.per,from:F.from,to:F.to,m:D.id}),r=rkFor(vs),rows=rkRows(),pos=rows.findIndex(x=>x.p.id===D.id)+1;
+ const parts=[...r.parts].sort((a,b)=>(b.max-b.pts)-(a.max-a.pts));
+ return dhead('Рейтинг · '+(F.per==='week'?'тиждень':'місяць')+' · місце '+pos+' з '+rows.length,esc(p.n))
+ +'<div class="card acc"><span class="m">Підсумковий бал</span><div class="big">'+fmt(r.tot,1)+' <span style="opacity:.5;font-size:18px">з 100</span></div><div style="margin-top:6px">'+bandPill(r.band)+'</div><span class="m" style="display:block;margin-top:8px">'+(r.band===1?'До втрати рейтингу 1 запас '+fmt(r.tot-RK.b1,1)+' бала':'До рейтингу '+(r.band-1)+' бракує '+fmt((r.band===2?RK.b1:RK.b2)-r.tot,1)+' бала')+'</span></div>'
+ +'<div class="dsec"><h4>Де втрачено бали · від найбільшого</h4>'+parts.map(pt=>{const L=RK_ALL[pt.k];return '<div class="card" style="margin-top:8px"><div class="row"><b class="grow">'+esc(L.n)+'</b><b class="tnum">'+fmt(pt.pts,1)+' / '+fmt(pt.max,1)+'</b></div><div class="bar8" style="margin:8px 0"><i style="width:'+(pt.max?pt.pts/pt.max*100:0)+'%"></i></div><span class="m" style="display:block">Показник '+fmt(pt.v,1)+'% · вага '+pt.w+'% · '+esc(pt.why)+'</span>'+(pt.max-pt.pts>.05?'<span class="m down" style="display:block">−'+fmt(pt.max-pt.pts,1)+' бала: '+esc(pt.lost)+'</span>':'<span class="m up" style="display:block">Без втрат</span>')+'<button type="button" class="lnk" data-rksrc="'+pt.k+'">Відкрити дані: '+L.src+' '+ic(I.next,14)+'</button></div>'}).join('')+'</div>'
+ +'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Закрити</button></div>'}
 
 /* --- вивантаження --- */
 P.exports=()=>{const L=JOBS.filter(j=>role().id==='admin'||j.role===S.role);
@@ -1420,6 +1468,7 @@ const ACT={
  clearF(t,d){const F=S[d.ns];['chain','client','sv','m','city','st','type','br','proj','svq'].forEach(k=>{if(k in F)F[k]=''});if('viol' in F)F.viol=false;if('last' in F)F.last=false;S.moreF[d.ns]=false;render()},
  moreF(t,d){S.moreF[d.ns]=true;render()},
  lessF(t,d){S.moreF[d.ns]=false;render()},
+ rkSave(){RK.ver++;RK.saved=dlabel(0)+'.2026 · '+(role().who||role().n);render();toast('Рейтинг опубліковано, версія '+RK.ver+'. Мерчендайзери побачать його в додатку')},
  toDet(){const [pg,,x]=DET[S.chart.m],ns={planfact:'pf',answers:'an',photos:'ph'}[pg],T=S[ns];['per','from','to','chain','client','sv','m','city','br','proj'].forEach(k=>{if(k in T||k==='city'||k==='br'||k==='proj')T[k]=S.f[k]});T.viol=false;if(ns==='pf')T.tab='visits';if(ns==='an')T.res='';Object.assign(T,x);go(pg)},
  toggleLast(){S.an.last=!S.an.last;S.an.limit=50;render()},
  toggleCtl(){S.pf.ctl=!S.pf.ctl;render()},
@@ -1561,10 +1610,14 @@ document.addEventListener('click',e=>{
  const pop=$('pop');if(pop.classList.contains('on')&&!e.target.closest('#pop,[data-act="bell"]'))pop.classList.remove('on');
  if(e.target.id==='mwrap'){closeModal();return}
  if(e.target.id==='dim'){closeDrawer();closeMenu();return}
- const t=e.target.closest('button,a,tr[data-open],tr[data-pfm]');if(!t||t.disabled)return;const d=t.dataset;
+ const t=e.target.closest('button,a,tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv]');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='fab'){openFb();return}
  if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
+ if(d.rkm){D={id:d.rkm};openDrawer(rkDrawer);return}
+ if(d.rksv){S.rk.sv=d.rksv;S.rk.tab='m';render();return}
+ if(d.rkdel!==undefined){RK.m.splice(+d.rkdel,1);render();return}
+ if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
  if(d.dtab){D.tab=d.dtab;redraw();return}
  if(d.devout!==undefined){D.dev.splice(+d.devout,1);const u=USERS.find(x=>x.id===D.id);u.dev=[...D.dev];redraw();toast('Сесію завершено');return}
  if(d.clr){const [ns,k]=d.clr.split('.');S[ns][k]='';if(k==='sv')S[ns].m='';if('limit' in S[ns])S[ns].limit=({pf:40,an:50})[ns]||24;if(ns==='ph')S.ph.sel=[];render();return}
@@ -1612,6 +1665,9 @@ document.addEventListener('click',e=>{
  if(o&&d.tgt){o.tg[d.tgt]=!o.tg[d.tgt];touch(o);render();return}
 });
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.rkadd){if(t.value){RK.m.push([t.value,0]);render();toast('Показник додано з вагою 0%. Розподіліть ваги')}return}
+ if(d.rkb){RK[d.rkb]=Math.max(0,Math.min(100,+t.value||0));render();return}
+ if(d.rkw!==undefined){RK.m[+d.rkw][1]=Math.max(0,Math.min(100,+t.value||0));render();return}
  if(t.id==='viewAs'){S.role=t.value;closeDrawer();render();toast('Тепер ви бачите сайт як «'+role().n+'»');return}
  if(t.id==='apFile'&&t.files&&t.files[0]){startCheck(t.files[0].name);return}
  if(d.f){const [ns,key]=d.f.split('.');S[ns][key]=t.value;if(key==='sv')S[ns].m='';if('limit' in S[ns])S[ns].limit=({pf:40,an:50})[ns]||24;if(ns==='ph')S.ph.sel=[];render();return}
@@ -1635,6 +1691,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.rset){const [k,rid]=d.rset.split(':');roleById(rid)[k]=t.value;render();toast('Збережено для ролі «'+roleById(rid).n+'»');return}
 });
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.rkw!==undefined&&t.type==='range'){RK.m[+d.rkw][1]=+t.value;const n=document.querySelector('input[type=number][data-rkw="'+d.rkw+'"]');if(n)n.value=t.value;const sm=$('rksum');if(sm){const tw=sum(RK.m.map(x=>+x[1]||0));sm.textContent=tw+'%';sm.className=tw===100?'up':'down'}return}
  if(t.id==='apQ'){S.ap.q=t.value;$('apT').innerHTML=apTable();return}
  if(t.id==='wzAddr'){S.ap.addr=t.value;return}
  if(t.id==='fbn'){S.name=t.value;persist();const a=$('send');if(a)a.href=formUrl();return}
@@ -1653,7 +1710,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='gq'){const q=e.target.value.trim();if(!q)return;if(navOk('ap')){S.ap.q=q;S.ap.tab='cur';S.ap.wiz=0;e.target.value='';go('ap')}else toast('Пошук по точках недоступний для цієї ролі')}
  if(e.key==='Enter'&&e.target.id==='rn'){ACT.saveRole()}
  if(e.key==='Enter'&&(e.target.id==='lgE'||e.target.id==='lgP')){ACT.login()}
- if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-open],tr[data-pfm]')){e.preventDefault();e.target.click()}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv]')){e.preventDefault();e.target.click()}
 });
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#drop,#svdrop');if(z){e.preventDefault();z.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#drop,#svdrop');if(z)z.classList.remove('over')});
