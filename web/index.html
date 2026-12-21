@@ -407,6 +407,8 @@ const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
 const P_='<svg width="SZ" height="SZ" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 const ic=(d,s=20)=>P_.replace(/SZ/g,s)+d+'</svg>';
 const I={
+ shield:'<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+ grad:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
  dash:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
  ap:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
  pf:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -670,6 +672,9 @@ const taskState=t=>t.st==='done'?'done':(dkOf(t.dl)>0?'late':'open');
 const TST={open:['','Відкрите'],late:['red','Прострочене'],done:['ok','Виконано']};
 
 let USERS=[
+ {id:91,n:'Людмила Гончар',e:'l.honchar@agency.ua',r:'trainer',team:'—',on:true,last:'20.12, 11:30'},
+ {id:92,n:'Роман Ткаченко',e:'r.tkachenko@agency.ua',r:'lead',team:'—',on:true,last:'19.12, 17:10'},
+ {id:93,n:'Вікторія Лисенко',e:'v.lysenko@agency.ua',r:'auditor',team:'—',on:false,last:'12.12, 10:02'},
  {id:1,n:'Віктор Гнатюк',e:'v.hnatiuk@agency.ua',r:'admin',team:'—',on:true,last:'20.12, 09:12'},
  {id:2,n:'Олена Савчук',e:'o.savchuk@agency.ua',r:'manager',team:'—',on:true,last:'20.12, 08:47'},
  {id:3,n:'Ірина Коваль',e:'i.koval@agency.ua',r:'sv',team:'Оболонь',on:true,last:'20.12, 10:05'},
@@ -689,24 +694,30 @@ const PERMS=[
  ['Перевірка візитів',[['vr','Прийняти / повернути']]],
  ['Завдання',[['tk','Створення']]],
  ['Рейтинг',[['rk_view','Перегляд'],['rk_conf','Показники й ваги']]],
+ ['Контроль СВМ',[['ctl_view','План СВМ, сторчеки, стажери']]],
+ ['Навчання',[['ed_view','Перегляд результатів і матеріалів'],['ed_submit','Подати на атестацію'],['ed_conf','Тести, матеріали, затвердження атестації']]],
  ['Довідники',[['dc','Редагування мереж, ТТ, SKU, клієнтів']]],
  ['Користувачі й ролі',[['us','Керування']]]];
 const ALLP=PERMS.flatMap(g=>g[1].map(x=>x[0]));
-const WRITE=['rk_conf','ap_upload','ap_edit','rt_assign','sv_build','ds_conf','vr','tk','dc','us'];
+const WRITE=['ed_conf','rk_conf','ap_upload','ap_edit','rt_assign','sv_build','ds_conf','vr','tk','dc','us'];
 const SCOPES={all:'Усі дані',team:'Своя команда',brands:'Свої бренди',points:'Свої точки'};
 const SITE={full:'Повний',view:'Лише перегляд',none:'Немає (лише додаток)'};
 let ROLES=[
  {id:'admin',n:'Адміністратор',scope:'all',site:'full',p:new Set(ALLP),who:'Віктор Гнатюк'},
  {id:'manager',n:'Менеджер',scope:'all',site:'full',p:new Set(ALLP.filter(x=>x!=='us'&&x!=='vr')),who:'Олена Савчук'},
- {id:'sv',n:'Супервайзер',scope:'team',site:'view',p:new Set(['ap_view','rt_view','pf_view','ph_view','sv_view','ds_view','vr','tk','rk_view']),who:'Ірина Коваль'},
+ {id:'sv',n:'Супервайзер',scope:'team',site:'view',p:new Set(['ap_view','rt_view','pf_view','ph_view','sv_view','ds_view','vr','tk','rk_view','ctl_view','ed_view','ed_submit']),who:'Ірина Коваль'},
  {id:'client',n:'Клієнт',scope:'brands',site:'view',p:new Set(['ph_view','ph_export','ds_view']),who:'Тарас Бондар'},
- {id:'merch',n:'Мерчендайзер',scope:'points',site:'none',p:new Set(['rt_view','ph_view','rk_view']),who:'Ольга Мельник'}];
+ {id:'merch',n:'Мерчендайзер',scope:'points',site:'none',p:new Set(['rt_view','ph_view','rk_view']),who:'Ольга Мельник'},
+ {id:'trainer',n:'Тренер',scope:'all',site:'full',p:new Set(['pf_view','ph_view','sv_view','ds_view','rk_view','ctl_view','ed_view','ed_submit','ed_conf']),who:'Людмила Гончар'},
+ {id:'lead',n:'Лідер програми',scope:'all',site:'full',p:new Set(ALLP.filter(x=>x!=='us')),who:'Роман Ткаченко'},
+ {id:'auditor',n:'Аудитор',scope:'all',site:'view',p:new Set(['ap_view','pf_view','ph_view','sv_view','ds_view','rk_view','ctl_view','ed_view']),who:'Вікторія Лисенко'}];
 const roleById=id=>ROLES.find(r=>r.id===id)||ROLES[0];
 
 /* точки й працівники: додаткові дані */
 const CONTACTS=['Світлана, адміністратор','Ігор, завідувач складу','Марина, старший касир','Олексій, директор магазину'];
 POINTS.forEach((p,i)=>{p.contact=CONTACTS[i%4];p.phone='+380 44 '+(200+i*7)+' '+(10+i)+' '+(30+i);p.hours=p.chain==='METRO'?'06:00–23:00':'08:00–22:00';p.note=i%3?'':'Вхід для мерчендайзерів через склад, бейдж на охороні';
  p.hist=[['01.10.2026','Олена Савчук','Створено з АП v9']].concat(i%2?[['01.11.2026','Віктор Гнатюк','Мерчендайзер: '+person(PEOPLE[(i+1)%7].id).n+' → '+person(p.m).n]]:[],i%3===0?[['01.12.2026','Олена Савчук','АП v13: частота 3×/тиж → '+freq(p)]]:[])});
+POINTS.forEach((p,i)=>{p.chan=['Сучасна торгівля','Сучасна торгівля','Cash & Carry','Традиційна торгівля'][p.chain==='METRO'?2:i%7===3?3:0];p.ccode=p.chain.slice(0,2).toUpperCase()+'-'+(4100+i*13)});
 const REASONS_F=['За власним бажанням','Переведення в іншу команду','Закінчення договору','Порушення дисципліни'];
 USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20','2025-06-09','2025-11-03','2026-04-14'][i%7];u.fte=u.r==='merch'?[1,1,.75,1,1,.5,.75][i%7]:1;u.tfa=u.r==='admin'||u.r==='manager';u.lock=u.n==='Олег Іваненко';
  u.dev=u.r==='merch'?[['Планшет Samsung Tab A8','додаток 1.4.2',u.last]]:u.r==='sv'?[['Телефон Xiaomi Redmi Note 13','додаток 1.4.2',u.last],['Chrome на Windows','сайт','19.12, 18:02']]:[['Chrome на Windows','сайт',u.last]];
@@ -715,8 +726,8 @@ USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20
 {const pr=USERS.find(u=>u.n==='Павло Руденко');pr.fired='2026-11-02';pr.why='За власним бажанням';pr.dev=[];pr.hist.push(['02.11.2026','Сергій Литвин','Звільнено: за власним бажанням. 4 точки передано: Марія Шевчук'])}
 const genPw=()=>'Mch-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));
 /* ============ state ============ */
-const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг'};
-const S={rk:{tab:'m',per:'month',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
+const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг',control:'Контроль СВМ',learning:'Навчання'};
+const S={ctl:{tab:'plan'},ed:{tab:'res',att:{},sent:false,appr:false},rk:{tab:'m',per:'month',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
  page:'dashboard',role:'admin',theme:null,fb:{},name:'',frole:'',out:false,
  f:{per:'week',from:isoOf(13),to:isoOf(0),chain:'',client:'',sv:'',m:'',city:'',br:'',proj:''},
  chart:{m:'visits',g:'day',t:'bar'},
@@ -724,7 +735,7 @@ const S={rk:{tab:'m',per:'month',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{
  ap:{tab:'cur',q:'',chain:'',m:'',st:'',wiz:0,file:'',fx:{},addr:'',pf:'',cmp:'new',when:'sync'},
  pf:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',sv:'',m:'',st:'',viol:false,limit:40,tab:'visits',ctl:false,br:'',proj:'',city:''},
  ph:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',client:'',type:'',limit:24,br:'',proj:'',city:'',sel:[]},
- sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on'}};
+ sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on',ts:'week'}};
 try{const o=JSON.parse(localStorage.getItem('web-proto')||'null');if(o){S.fb=o.fb||{};S.name=o.name||'';S.frole=o.frole||'';S.theme=o.theme||null}}catch(e){}
 const persist=()=>{try{localStorage.setItem('web-proto',JSON.stringify({fb:S.fb,name:S.name,frole:S.frole,theme:S.theme}))}catch(e){}};
 
@@ -747,6 +758,8 @@ const NAV=[
  ['answers','Відповіді анкет','check',()=>can('sv_view')||role().scope==='brands'&&can('ph_view')],
  ['tasks','Завдання','task',()=>can('tk')||can('pf_view')],
  ['rating','Рейтинг','award',()=>can('rk_view')],
+ ['control','Контроль СВМ','shield',()=>can('ctl_view')],
+ ['learning','Навчання','grad',()=>can('ed_view')||can('ed_conf')],
  ['dicts','Довідники','dict',()=>can('dc')||can('ap_view')],
  ['users','Користувачі й ролі','users',()=>can('us')],
  ['exports','Вивантаження','download',()=>can('pf_export')||can('ph_export')||can('ap_export')||can('ds_view')]];
@@ -894,6 +907,8 @@ P.ap=()=>{
  const acts=B('Додати точку','ap_edit',{act:'addPoint',icon:'plus'})+B('Вивантажити в Excel','ap_export',{act:'exportAP',icon:'download'})+B('Завантажити АП з Excel','ap_upload',{pri:1,act:'wizStart',icon:'upload'});
  let h=hdr('Версія '+APV+' · опублікована '+VERSIONS[0].when+' · '+n+' ТТ · '+new Set(POINTS.filter(ptInScope).map(p=>p.m)).size+' мерчендайзерів',acts)
   +tabs('ap.tab',[['cur','Поточна АП'],['ver','Версії']],A.tab);
+ {const pts=POINTS.filter(ptInScope),need=pts.reduce((a,p)=>a+p.days.filter(x=>x).length*(p.min+15),0)/2400;
+  h+='<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span>Шаблон замовника: АП на наступний місяць до <b>25-го</b>, правки до <b>10-го</b>. Модель FTE: хв у ТТ + 15 хв дорога, 40 год на тиждень. Для цих ТТ це <b>'+fmt(need*40,0)+' год на тиждень ≈ '+fmt(need,1)+' FTE</b>; розрахунок по кожній точці є у вивантаженні АП.</span></div>'}
  if(A.tab==='ver'){
   return h+'<section class="card"><div class="tw"><table><thead><tr><th>Версія</th><th>Опис</th><th>Хто</th><th>Коли</th><th>Зміни</th><th>Файл</th><th></th></tr></thead><tbody>'
   +VERSIONS.map((v,i)=>'<tr><td><b>v'+v.v+'</b></td><td>'+esc(v.note)+'</td><td>'+esc(v.who)+'</td><td>'+v.when+'</td><td><div class="pills">'+pill('green','+'+v.add)+pill('','~'+v.chg)+(v.del?pill('out','−'+v.del):'')+'</div></td><td class="m">'+esc(v.file)+'</td><td>'+(i===0?pill('ok','Поточна'):B('Відкотити','ap_upload',{act:'rollback',icon:'undo',attrs:'data-v="'+v.v+'"'}))+'</td></tr>').join('')
@@ -1024,6 +1039,61 @@ function rkFor(vs){const tw=sum(RK.m.map(x=>+x[1]||0))||1;const parts=RK.m.map((
 function rkRows(){const F=S.rk,cur={per:F.per,from:F.from,to:F.to},ppl=scPeople().filter(p=>!F.sv||p.sv===F.sv);
  return ppl.map(p=>{const vs=visitsFor({...cur,m:p.id}),pv=visitsFor({...cur,m:p.id},true);const r=rkFor(vs);return {p,vs,r,prev:pv.length?rkFor(pv).tot:null}}).filter(x=>x.vs.length).sort((a,b)=>b.r.tot-a.r.tot)}
 const bandPill=b=>pill(RKB[b][0],RKB[b][1]);
+/* ===== Контроль СВМ ===== */
+const SC_CAT=[['share','Частка полиці',35,40],['oos','Наявність SKU',20,100],['posm','POSM (В-І-С-А)',15,null],['price','Ціни й цінники',15,null],['plan','Планограма',15,null]];
+const PN_DONE={om:2,ap:1,oi:3,nb:2,ms:1,dt:2,yk:3},PN_NORM={1:1,2:2,3:4};
+const SV_COV={ik:.65,sl:.79},SV_OFF={ik:'пʼятниця',sl:'понеділок'};
+const INTERNS=[{n:'Максим Олійник',sv:'ik',w:2,t:'Фото ДО/ПІСЛЯ і анкета',pn:2,test:'—',last:'Добре орієнтується в додатку. Фото ДО ще з різних точок.'},{n:'Анна Сидоренко',sv:'sl',w:4,t:'Промо, POSM, прикасова зона + тест',pn:4,test:'8 з 10 · 18 хв',last:'Готова до самостійної роботи з 1 січня.'}];
+const SCHK=Array.from({length:16},(_,i)=>{const sv=i%3?'ik':'sl',pp=PEOPLE.filter(x=>x.sv===sv),m=pp[i%pp.length],pt=POINTS.find((x,j)=>x.m===m.id&&j%3===i%3)||POINTS.find(x=>x.m===m.id)||POINTS[i];
+ const c=SC_CAT.map(([k,n,w,g],j)=>{const h=(i*7+j*11)%10;if(g){const sv2=g===100?(h>6?80:100):g-8+h,mc=g===100?100:sv2+(h%4===0?9:1);return {k,n,w,g,sv:sv2,mc,pts:Math.round(Math.min(1,sv2/g)*w*10)/10,mis:Math.abs(sv2-mc)>=5}}const ok=h>2,mc=h>0;return {k,n,w,g,sv:ok,mc,pts:ok?w:0,mis:ok!==mc}});
+ return {i,d:(20-Math.floor(i*1.1))+'.12',sv,m:m.id,pt,c,tot:Math.round(c.reduce((a,x)=>a+x.pts,0)),mis:c.filter(x=>x.mis).length,dur:24+(i*7)%34}});
+const svPeople=sv=>PEOPLE.filter(p=>p.sv===sv);
+const svScope=()=>SVS.filter(s=>role().scope==='all'||s.id===MY.team);
+function pnRows(){const rr=rkRows();return rr.map(x=>({p:x.p,tot:x.r.tot,band:x.r.band,norm:PN_NORM[x.r.band],done:PN_DONE[x.p.id]||0}))}
+function svPlan(s){const tt=POINTS.filter(p=>person(p.m).sv===s.id).length,cov=Math.round(tt*SV_COV[s.id]),pn=pnRows().filter(r=>r.p.sv===s.id),it=INTERNS.filter(x=>x.sv===s.id);return {tt,cov,pc:tt?cov/tt*100:0,pnD:pn.reduce((a,r)=>a+Math.min(r.done,r.norm),0)+it.reduce((a,x)=>a+x.pn,0),pnN:pn.reduce((a,r)=>a+r.norm,0)+it.length*4,behind:pn.filter(r=>r.done<r.norm)}}
+P.control=()=>{const t=S.ctl.tab,svs=svScope(),sc=SCHK.filter(x=>svs.some(s=>s.id===x.sv));
+ let h=hdr('Місячний план супервайзерів: сторчеком покрито щонайменше 75% ТТ команди, польове навчання з кожним МЧ за нормою його рейтингу.','')
+ +tabs('ctl.tab',[['plan','План СВМ'],['sc','Сторчеки · '+sc.length],['onb','Стажери · '+INTERNS.filter(x=>svs.some(s=>s.id===x.sv)).length]],t);
+ if(t==='plan'){h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px">'+svs.map(s=>{const P2=svPlan(s);return '<section class="card" style="margin:0"><b style="font-size:17px">'+esc(s.n)+'</b><span class="m" style="display:block">Команда '+s.team+' · офісний день: '+SV_OFF[s.id]+'</span>'
+  +'<div style="margin-top:10px">Сторчек: <b>'+P2.cov+' з '+P2.tt+' ТТ · '+fmt(P2.pc,0)+'%</b> '+(P2.pc>=75?pill('ok','ціль 75% є'):pill('red','ще '+Math.max(0,Math.ceil(P2.tt*.75)-P2.cov)+' ТТ'))+'</div>'
+  +'<div class="bar" style="height:8px;background:var(--line);border-radius:4px;margin-top:6px;position:relative"><i style="display:block;height:100%;width:'+P2.pc+'%;background:'+(P2.pc>=75?'var(--up)':'var(--down)')+';border-radius:4px"></i><i style="position:absolute;left:75%;top:-3px;width:2px;height:14px;background:var(--ink)"></i></div>'
+  +'<div style="margin-top:10px">Польове навчання: <b>'+P2.pnD+' з '+P2.pnN+'</b> · відстають '+P2.behind.length+' МЧ</div></section>'}).join('')+'</div>'
+  +'<section class="card"><div class="ptitle"><b>Норма польового навчання по мерчендайзерах</b><span class="m grow">рейтинг 1 — 1 раз на місяць, 2 — 2, 3 — 4; стажер — 4</span></div><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>Команда</th><th>Бал рейтингу</th><th>Рейтинг</th><th>Норма ПН</th><th>Проведено</th><th>Статус</th></tr></thead><tbody>'
+  +pnRows().filter(r=>svs.some(s=>s.id===r.p.sv)).map(r=>'<tr><td><b>'+esc(r.p.n)+'</b></td><td>'+svOf(r.p.sv).team+'</td><td class="tnum">'+fmt(r.tot,1)+'</td><td>'+bandPill(r.band)+'</td><td class="tnum">'+r.norm+'</td><td class="tnum">'+r.done+'</td><td>'+(r.done>=r.norm?pill('ok','виконано'):pill('warn','ще '+(r.norm-r.done)))+'</td></tr>').join('')
+  +INTERNS.filter(x=>svs.some(s=>s.id===x.sv)).map(x=>'<tr><td><b>'+esc(x.n)+'</b><span class="m">стажер, тиждень '+x.w+' з 4</span></td><td>'+svOf(x.sv).team+'</td><td>—</td><td>'+pill('','стажер')+'</td><td class="tnum">4</td><td class="tnum">'+x.pn+'</td><td>'+(x.pn>=4?pill('ok','виконано'):pill('warn','ще '+(4-x.pn)))+'</td></tr>').join('')
+  +'</tbody></table></div><p class="m" style="margin:10px 0 0">Рейтинг змінився — норма перераховується сама. Межі рейтингу й ваги показників задаються в розділі «Рейтинг».</p></section>';return h}
+ if(t==='sc')return h+'<section class="card"><div class="tw"><table><thead><tr><th>Дата</th><th>Супервайзер</th><th>Точка</th><th>Мерчендайзер</th><th>Бал</th><th>Розбіжності з МЧ</th><th>Найслабша категорія</th><th>Тривалість</th></tr></thead><tbody>'
+  +sc.map(x=>{const wk=[...x.c].sort((a,b)=>(a.pts/a.w)-(b.pts/b.w))[0];return '<tr tabindex="0" data-scd="'+x.i+'"><td class="tnum">'+x.d+'</td><td>'+esc(short(svOf(x.sv).n))+'</td><td><b>'+esc(x.pt.chain)+'</b><span class="m">'+esc(x.pt.addr)+'</span></td><td>'+esc(short(person(x.m).n))+'</td><td class="tnum"><b class="'+(x.tot<80?'down':'')+'">'+x.tot+'</b></td><td>'+(x.mis?pill('warn',x.mis+' з 5'):pill('ok','немає'))+'</td><td>'+esc(wk.n)+'</td><td class="tnum">'+x.dur+' хв</td></tr>'}).join('')
+  +'</tbody></table></div><p class="m" style="margin:10px 0 0">Бал сторчеку йде в рейтинг МЧ, блок «Якість». Коментар і повернення візиту бачить лише сам МЧ; публічно показуються тільки досягнення.</p></section>';
+ return h+'<section class="card"><div class="tw"><table><thead><tr><th>Стажер</th><th>Супервайзер</th><th>Тиждень</th><th>Тема тижня</th><th>Onboarding / норма</th><th>Тест</th><th>Останній запис у щоденнику</th></tr></thead><tbody>'
+  +INTERNS.filter(x=>svs.some(s=>s.id===x.sv)).map(x=>'<tr><td><b>'+esc(x.n)+'</b></td><td>'+esc(short(svOf(x.sv).n))+'</td><td class="tnum">'+x.w+' з 4</td><td class="wrap">'+esc(x.t)+'</td><td class="tnum">'+x.pn+' / 4</td><td>'+esc(x.test)+'</td><td class="wrap m">'+esc(x.last)+'</td></tr>').join('')
+  +'</tbody></table></div><p class="m" style="margin:10px 0 0">Onboarding: 4 тижні, щотижня своя тема, кожен візит у 4 кроки (розповісти, показати, стажер робить сам, зворотний звʼязок). Стажер веде щоденник у додатку.</p></section>'};
+function scDrawer(){const x=SCHK[D.i];return dhead('Сторчек · '+x.d+' · '+x.dur+' хв',esc(x.pt.chain+', '+x.pt.addr))
+ +'<div class="card acc"><span class="m">Бал сторчеку</span><div class="big">'+x.tot+' <span style="opacity:.5;font-size:18px">з 100</span></div><span class="m" style="display:block;margin-top:6px">СВМ '+esc(svOf(x.sv).n)+' · МЧ '+esc(person(x.m).n)+' · розбіжностей з МЧ: '+x.mis+'</span></div>'
+ +'<div class="dsec"><h4>Категорії: ціль, відповідь МЧ, замір СВМ</h4><div class="tw"><table><thead><tr><th>Категорія</th><th>Вага</th><th>Ціль</th><th>МЧ</th><th>СВМ</th><th>Бал</th></tr></thead><tbody>'
+ +x.c.map(c=>{const f=v=>c.g?v+'%':v?'так':'ні';return '<tr><td><b>'+c.n+'</b></td><td class="tnum">'+c.w+'</td><td>'+(c.g?c.g+'%':'так')+'</td><td'+(c.mis?' class="down"':'')+'>'+f(c.mc)+'</td><td>'+f(c.sv)+'</td><td class="tnum"><b>'+String(c.pts).replace('.',',')+'</b></td></tr>'}).join('')
+ +'</tbody></table></div></div><div class="dsec"><h4>Фото СВМ</h4><div class="m">3 фото полиці під час сторчеку (у прототипі не показуються)</div></div>'}
+/* ===== Навчання ===== */
+const TESTS=[{n:'Стандарт фото і POSM',q:5,to:'24.12',who:'Усі МЧ'},{n:'OOS і причини',q:10,to:'13.12',who:'Усі МЧ'},{n:'Робота з цінниками',q:10,to:'06.12',who:'Усі МЧ'},{n:'Атестація МЧ: теорія',q:20,to:'28.12',who:'Подані на атестацію'}];
+const TRES=PEOPLE.map((p,i)=>{const grp=['ap','oi','om'].includes(p.id),done=i!==5;const min=grp?[12,12,13][['ap','oi','om'].indexOf(p.id)]:[14,18,7,22,11,0,16][i];return {p,done,ok:grp?4:[5,4,3,5,4,0,4][i],min,st:grp?'14:0'+(2+['ap','oi','om'].indexOf(p.id)):['09:12','10:40','18:05','12:30','08:55','','13:15'][i],place:grp?'Сільпо, Оболонський просп., 1Б':['дім','ТТ АТБ, Героїв Дніпра','дім','офіс','ТТ Фора, Йорданська','',' дім'][i],grp}});
+const MATL=[['Стандарт фото ДО/ПІСЛЯ','PDF · 3 с.','МЧ, стажери','12.12',41],['Причини OOS і що робити','Відео · 4 хв','МЧ, стажери','05.12',37],['POSM: стандарт В-І-С-А','PDF · 2 с.','МЧ, СВМ','01.12',29],['Прикасова зона','PDF · 1 с.','МЧ','01.12',18],['Як проводити сторчек','PDF · 4 с.','СВМ','20.11',6],['Польове навчання в 3 етапи','Відео · 9 хв','СВМ, тренер','20.11',5],['Програма onboarding, 4 тижні','PDF · 6 с.','СВМ, стажери','15.11',9]];
+P.learning=()=>{const t=S.ed.tab,E=S.ed;
+ let h=hdr('Тести, атестація й матеріали. Мерчендайзери проходять тести й читають матеріали в додатку.',t==='mat'?B('Завантажити матеріал','ed_conf',{pri:1,act:'edDemo',icon:'upload'}):t==='tests'?B('Новий тест','ed_conf',{pri:1,act:'edDemo',icon:'plus'}):'')
+ +tabs('ed.tab',[['res','Результати тестів'],['att','Атестація'],['mat','Матеріали'],['tests','Тести']],t);
+ const ppl=scPeople().map(p=>p.id);
+ if(t==='res'){const R=TRES.filter(r=>ppl.includes(r.p.id)),cnt=R.filter(r=>r.done&&r.min>=10&&r.min<=30),g=R.filter(r=>r.grp);
+  return h+'<div class="sums"><div class="sum"><b>'+R.filter(r=>r.done).length+' з '+R.length+'</b><span>Пройшли тест тижня</span></div><div class="sum"><b>'+cnt.length+'</b><span>Зараховано</span></div><div class="sum"><b>'+R.filter(r=>r.done&&(r.min<10||r.min>30)).length+'</b><span>Не зараховано за часом</span></div><div class="sum'+(g.length?' red':'')+'"><b>'+g.length+'</b><span>Сигнал групового проходження</span></div></div>'
+  +(g.length?'<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span><b>Можливе групове проходження:</b> '+g.map(r=>short(r.p.n)).join(', ')+' почали тест з різницею до 2 хв в одній точці й дали однакові відповіді в тому самому порядку. Результат зараховано, але варто перевірити.</span></div>':'')
+  +'<section class="card"><div class="ptitle"><b>Тест тижня «Стандарт фото і POSM»</b><span class="m grow">5 питань · 30 хв · зараховується від 10 до 30 хв</span></div><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>Бал</th><th>Час</th><th>Початок</th><th>Де проходив</th><th>Статус</th><th>Сигнали</th></tr></thead><tbody>'
+  +R.map(r=>'<tr><td><b>'+esc(r.p.n)+'</b></td><td class="tnum">'+(r.done?r.ok+' з 5':'—')+'</td><td class="tnum">'+(r.done?r.min+' хв':'—')+'</td><td class="tnum">'+(r.st||'—')+'</td><td>'+esc(r.place||'—')+'</td><td>'+(!r.done?pill('out','не пройдено'):r.min<10?pill('red','не зараховано: <10 хв'):pill('ok','зараховано'))+'</td><td>'+(r.grp?pill('warn','групове?'):'')+'</td></tr>').join('')+'</tbody></table></div></section>'}
+ if(t==='att'){const sub=can('ed_submit'),conf=can('ed_conf'),rr=rkRows().filter(r=>ppl.includes(r.p.id));
+  return h+'<section class="card"><div class="ptitle"><b>Атестація 28 грудня, 10:00 · офіс</b><span class="m grow">теорія 20 питань + практика в точці з тренером</span>'+(E.appr?pill('ok','затверджено тренером'):E.sent?pill('warn','подано, чекає тренера'):pill('','список не подано'))+'</div>'
+  +'<div class="tw"><table><thead><tr><th></th><th>Мерчендайзер</th><th>Команда</th><th>Рейтинг</th><th>Тести за місяць</th><th>Підказка</th></tr></thead><tbody>'
+  +rr.map(r=>'<tr><td><button type="button" class="tg '+(E.att[r.p.id]?'on':'')+'" data-att="'+r.p.id+'" aria-label="Подати '+esc(r.p.n)+'"'+(sub&&!E.sent?'':' disabled')+'></button></td><td><b>'+esc(r.p.n)+'</b></td><td>'+svOf(r.p.sv).team+'</td><td>'+bandPill(r.r.band)+'</td><td class="tnum">'+(2+r.p.id.length%2)+' з 3</td><td class="m">'+(r.r.band===3?'рейтинг 3: рекомендовано':'')+'</td></tr>').join('')+'</tbody></table></div>'
+  +'<div class="acts" style="margin-top:12px">'+(E.sent?'<span class="m grow">Подано '+Object.values(E.att).filter(x=>x).length+' МЧ · Ірина Коваль, 21.12</span>':'')+(sub&&!E.sent?'<button type="button" class="b pri" data-act="attSend"'+(Object.values(E.att).some(x=>x)?'':' disabled')+'>Подати список на атестацію</button>':'')+(conf&&E.sent&&!E.appr?'<button type="button" class="b pri" data-act="attOk">Затвердити список</button>':'')+'</div>'
+  +'<p class="m" style="margin:10px 0 0">Список подає супервайзер, затверджує тренер. Результат атестації зберігається в картці співробітника.</p></section>'}
+ if(t==='mat')return h+'<section class="card"><div class="tw"><table><thead><tr><th>Матеріал</th><th>Формат</th><th>Для кого</th><th>Оновлено</th><th>Переглядів</th></tr></thead><tbody>'+MATL.map(m=>'<tr><td><b>'+m[0]+'</b></td><td>'+m[1]+'</td><td>'+m[2]+'</td><td class="tnum">'+m[3]+'</td><td class="tnum">'+m[4]+'</td></tr>').join('')+'</tbody></table></div></section>';
+ return h+'<section class="card"><div class="tw"><table><thead><tr><th>Тест</th><th>Питань</th><th>Час</th><th>Зараховується</th><th>Кому</th><th>До</th></tr></thead><tbody>'+TESTS.map(x=>'<tr><td><b>'+x.n+'</b></td><td class="tnum">'+x.q+'</td><td>30 хв</td><td>від 10 до 30 хв</td><td>'+x.who+'</td><td class="tnum">'+x.to+'</td></tr>').join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Тести проходять у додатку, без 1С. Сервер позначає підозрілі збіги: однакові відповіді, старт у межах 2 хв, одна геолокація.</p></section>'};
 P.rating=()=>{const F=S.rk,t=F.tab,conf=can('rk_conf');
  const h=hdr('Рейтинг рахується з даних візитів, анкет і фото. Натисніть рядок, щоб побачити, звідки бали й де їх втрачено.','')
  +tabs('rk.tab',[['m','Мерчендайзери'],['s','Супервайзери'],['c','Показники й ваги']],t)
@@ -1055,7 +1125,7 @@ function rkDrawer(){const p=person(D.id),F=S.rk,vs=visitsFor({per:F.per,from:F.f
 
 /* --- вивантаження --- */
 P.exports=()=>{const L=JOBS.filter(j=>role().id==='admin'||j.role===S.role);
- return hdr('Тут зберігаються всі ваші вивантаження за 30 днів. Великі файли готуються у фоні, можна працювати далі.','')
+ return hdr('Тут зберігаються всі ваші вивантаження за 30 днів. Великі файли готуються у фоні, можна працювати далі.',(can('pf_export')?B('Звіт зворотного звʼязку для ТО','pf_export',{act:'repTO',icon:'download'})+B('Облік POSM','pf_export',{act:'repPOSM',icon:'download'}):''))
  +'<section class="card"><div class="tw"><table><thead><tr><th>Файл</th><th>Що всередині</th><th>Хто</th><th>Коли</th><th>Розмір</th><th>Статус</th><th></th></tr></thead><tbody>'
  +(L.length?L.map(j=>'<tr><td><b>'+esc(j.file)+'</b></td><td class="wrap m">'+esc(j.params)+'</td><td>'+esc(j.who)+'</td><td class="tnum">'+j.at+'</td><td class="tnum">'+(j.size||'—')+'</td><td>'+(j.st==='prep'?pill('warn','Готується…'):pill('ok','Готово'))+'</td><td>'+(j.st==='prep'?'':'<button type="button" class="b" data-act="dlJob" data-id="'+j.id+'">'+ic(I.download,18)+'Завантажити</button>')+'</td></tr>').join(''):'<tr><td colspan="7" class="empty">Ви ще нічого не вивантажували. Кнопка «Вивантажити» є на кожному звіті.</td></tr>')
  +'</tbody></table></div></section>'};
@@ -1297,7 +1367,14 @@ P.dicts=()=>{const t=S.dc.tab;let tb='';
 
 /* --- користувачі й ролі --- */
 P.users=()=>{const t=S.us.tab;
- const head=tabs('us.tab',[['users','Користувачі · '+USERS.length],['roles','Ролі та права']],t);
+ const head=tabs('us.tab',[['users','Користувачі · '+USERS.length],['ts','Табель'],['vac','Вакансії · 2'],['roles','Ролі та права']],t);
+ if(t==='ts'){const days=Array.from({length:14},(_,i)=>13-i),W=USERS.filter(u=>!u.fired&&(u.r==='merch'||u.r==='sv'));const code=(u,d)=>{const dw=(6-d%7+7)%7;if(dw>=5)return 'В';if(u.n==='Юлія Кравець'&&d>=3&&d<=5)return 'Л';if(u.r==='sv'&&dw===(u.team==='Оболонь'?4:0))return 'О';return 'Р'};
+  return hdr('Табель за 2 тижні: Р — робочий, О — офісний день СВМ, Л — лікарняний, В — вихідний. Лікарняні й відпустки вносить менеджер.',B('Внести лікарняний','us',{act:'edDemo'}))+head
+  +'<section class="card"><div class="tw"><table class="ts"><thead><tr><th>Співробітник</th>'+days.map(d=>'<th class="tnum">'+(20-d)+'.12</th>').join('')+'<th>Р</th><th>Л</th></tr></thead><tbody>'
+  +W.map(u=>{const c=days.map(d=>code(u,d));return '<tr><td><b>'+esc(u.n)+'</b><span class="m">'+roleById(u.r).n+'</span></td>'+c.map(x=>'<td class="tnum" style="'+(x==='Л'?'color:var(--down);font-weight:800':x==='В'?'opacity:.4':x==='О'?'font-weight:800':'')+'">'+x+'</td>').join('')+'<td class="tnum"><b>'+c.filter(x=>x==='Р'||x==='О').length+'</b></td><td class="tnum">'+c.filter(x=>x==='Л').length+'</td></tr>'}).join('')+'</tbody></table></div></section>'}
+ if(t==='vac')return hdr('Маршрути без мерчендайзера або з неповною ставкою. Закрийте вакансію, коли людину прийнято.',B('Відкрити вакансію','us',{pri:1,act:'edDemo',icon:'plus'}))+head
+  +'<section class="card"><div class="tw"><table><thead><tr><th>Маршрут</th><th>Команда</th><th>ТТ</th><th>Потрібно FTE</th><th>Відкрито</th><th>Кандидати</th><th>Статус</th></tr></thead><tbody>'
+  +[['Поділ-3, Вишгородська','Поділ',9,'0,75','02.12',3,pill('warn','співбесіди')],['Оболонь-5, стажер Максим О.','Оболонь',7,'1,0','18.11',1,pill('ok','стажер, тиждень 2')]].map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="tnum">'+r[2]+'</td><td class="tnum">'+r[3]+'</td><td class="tnum">'+r[4]+'</td><td class="tnum">'+r[5]+'</td><td>'+r[6]+'</td></tr>').join('')+'</tbody></table></div></section>';
  const UL=USERS.filter(u=>S.us.f==='all'||(S.us.f==='on'?!u.fired:!!u.fired));
  if(t==='users')return hdr('Співробітники, клієнти й адміністратори: хто має доступ до сайту й додатка',B('Додати людину','us',{pri:1,act:'newUser',icon:'plus'}))+head+'<div class="fbar">'+seg('us.f',[['on','Працюють · '+USERS.filter(u=>!u.fired).length],['off','Звільнені · '+USERS.filter(u=>u.fired).length],['all','Усі']],S.us.f)+'</div>'
   +'<section class="card"><div class="tw"><table><thead><tr><th>Ім’я</th><th>Роль</th><th>Команда / компанія</th><th>Область даних</th><th>Статус</th><th>Останній вхід</th></tr></thead><tbody>'
@@ -1338,7 +1415,7 @@ function pointDrawer(){const ed=can('ap_edit'),as=can('rt_assign')&&ed,isNew=!D.
  +(showPeople()?fSel('Мерчендайзер','m',PEOPLE.map(p=>[p.id,p.n+' · '+svOf(p.sv).team]),!as):'')
  +fChips('Дні візитів','dd',WD.map((w,i)=>[String(i),w]),1,!ed)
  +'<div class="f2">'+fIn('Хв у ТТ (норма)','min',{type:'number',dis:!ed})+fSel('Статус','st',Object.entries(ST_P).map(([a,b])=>[a,b[1]]),!ed)+'</div>'
- +'<div class="dsec"><h4>Контакти й доступ</h4><div class="f2">'+fIn('Контактна особа в ТТ','contact',{dis:!ed,ph:'Ім’я, посада'})+fIn('Телефон','phone',{dis:!ed,ph:'+380…'})+'</div><div class="f2">'+fIn('Години роботи','hours',{dis:!ed,ph:'08:00–22:00'})+'<div></div></div>'
+ +'<div class="dsec"><h4>Контакти й доступ</h4><div class="f2">'+fIn('Контактна особа в ТТ','contact',{dis:!ed,ph:'Ім’я, посада'})+fIn('Телефон','phone',{dis:!ed,ph:'+380…'})+'</div><div class="f2">'+fIn('Години роботи','hours',{dis:!ed,ph:'08:00–22:00'})+fIn('Канал','chan',{dis:!ed,ph:'Сучасна торгівля'})+'</div><div class="f2">'+fIn('Код ТТ замовника','ccode',{dis:!ed,ph:'Код із шаблону замовника'})+'<div></div></div>'
  +'<label class="field"><span>Примітка для мерчендайзера</span><textarea data-d="note"'+(ed?'':' disabled')+' placeholder="Наприклад: вхід через склад">'+esc(D.note||'')+'</textarea></label></div>'
  +(ed?'':'<div class="note">'+ic(I.lock,18)+'<span>Редагування недоступне для ролі «'+esc(role().n)+'». Ви бачите точку в режимі перегляду.</span></div>')
  +'<div class="dfoot">'+(ed?'<button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="savePoint">'+(isNew?'Додати точку':'Зберегти зміни')+'</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
@@ -1454,6 +1531,11 @@ function closeMenu(){$('side').classList.remove('on');if(!drawFn)$('dim').classL
 /* ============ actions ============ */
 const pointDraft=p=>({...p,tab:'data',clients:[...p.clients],dd:p.days.map((x,i)=>x?String(i):null).filter(x=>x!==null)});
 const ACT={
+ edDemo(){toast('У прототипі це лише кнопка: форма зʼявиться в робочій версії')},
+ attSend(){S.ed.sent=true;render();toast('Список подано, тренер отримав сповіщення')},
+ attOk(){S.ed.appr=true;render();toast('Список на атестацію затверджено')},
+ repTO(){job('Звіт ТО','Зворотний_звязок_ТО.csv','Сторчеки за грудень: бал, розбіжності, найслабша категорія',()=>[['Дата','Мережа','Адреса','Супервайзер','Мерчендайзер','Бал сторчеку','Розбіжностей з МЧ','Найслабша категорія']].concat(SCHK.map(x=>[x.d+'.2026',x.pt.chain,x.pt.addr,svOf(x.sv).n,person(x.m).n,x.tot,x.mis,[...x.c].sort((a,b)=>(a.pts/a.w)-(b.pts/b.w))[0].n])))},
+ repPOSM(){job('Облік POSM','Облік_POSM.csv','POSM по точках: видано, встановлено, стандарт В-І-С-А',()=>[['Код ТТ','Мережа','Адреса','Мерчендайзер','POSM видано','Встановлено','В-І-С-А виконано','Останнє фото']].concat(POINTS.filter(ptInScope).map((p,i)=>[p.code,p.chain,p.addr,person(p.m).n,2+i%3,1+i%3,(i%4?'так':'ні'),(18-i%9)+'.12.2026'])))},
  menu(){$('side').classList.add('on');$('dim').classList.add('on')},
  theme(){S.theme=dark()?'light':'dark';persist();applyTheme();render();if(drawFn)redraw();if(S.out)renderLogin()},
  asAdmin(){S.role='admin';render()},
@@ -1481,7 +1563,7 @@ const ACT={
  toViol(){S.pf.per=S.f.per;S.pf.from=S.f.from;S.pf.to=S.f.to;S.pf.viol=true;S.pf.chain=S.f.chain;S.pf.sv=S.f.sv;S.pf.m=S.f.m;go('planfact')},
  exportAP(){job('АП','АП_v'+APV+'.csv','Адресна програма, версія '+APV,()=>apCsv())},
  addPoint(){D={id:0,code:'TT-03'+String(POINTS.length+10).padStart(2,'0'),chain:'АТБ',addr:'',city:'Київ',clients:['Морошка'],m:scPeople()[0]?scPeople()[0].id:'om',dd:['0','2','4'],min:25,st:'n',zone:150,lat:'',lng:'',contact:'',phone:'',hours:'08:00–22:00',note:'',tab:'data'};openDrawer(pointDrawer)},
- savePoint(){if(!String(D.addr).trim()){toast('Вкажіть адресу');return}if(D.id){const o=POINTS.find(p=>p.id===D.id),ch=[];[['addr','Адреса'],['lat','Широта'],['lng','Довгота'],['zone','Геозона'],['contact','Контакт'],['phone','Телефон'],['hours','Години роботи'],['min','Хв у ТТ'],['m','Мерчендайзер']].forEach(([k,n])=>{if(String(o[k]??'')!==String(D[k]??''))ch.push(n+': '+(k==='m'?person(o[k]).n:o[k]||'—')+' → '+(k==='m'?person(D[k]).n:D[k]||'—'))});if(ch.length)D.hist=[...(o.hist||[]),[dlabel(0)+'.2026',role().who,ch.join('; ')]]}if(!D.clients.length){toast('Оберіть хоча б одного клієнта');return}if(!D.dd.length){toast('Оберіть хоча б один день візиту');return}
+ savePoint(){if(!String(D.addr).trim()){toast('Вкажіть адресу');return}if(D.id){const o=POINTS.find(p=>p.id===D.id),ch=[];[['addr','Адреса'],['lat','Широта'],['lng','Довгота'],['zone','Геозона'],['contact','Контакт'],['phone','Телефон'],['hours','Години роботи'],['chan','Канал'],['ccode','Код ТТ замовника'],['min','Хв у ТТ'],['m','Мерчендайзер']].forEach(([k,n])=>{if(String(o[k]??'')!==String(D[k]??''))ch.push(n+': '+(k==='m'?person(o[k]).n:o[k]||'—')+' → '+(k==='m'?person(D[k]).n:D[k]||'—'))});if(ch.length)D.hist=[...(o.hist||[]),[dlabel(0)+'.2026',role().who,ch.join('; ')]]}if(!D.clients.length){toast('Оберіть хоча б одного клієнта');return}if(!D.dd.length){toast('Оберіть хоча б один день візиту');return}
   const days=WD.map((_,i)=>D.dd.includes(String(i)));const rec={...D,days,min:+D.min||20,zone:+D.zone};delete rec.dd;
   if(D.id){const i=POINTS.findIndex(p=>p.id===D.id);POINTS[i]={...POINTS[i],...rec};toast('Збережено. '+person(rec.m).n+' отримає оновлення під час синхронізації')}
   else{rec.id=Math.max(...POINTS.map(p=>p.id))+1;if(!rec.lat){rec.lat='50.4'+(500+rec.id);rec.lng='30.5'+(100+rec.id)}rec.hist=[[dlabel(0)+'.2026',role().who,'Створено вручну']];POINTS.push(rec);toast('Точку '+rec.code+' додано')}
@@ -1611,14 +1693,16 @@ document.addEventListener('click',e=>{
  const pop=$('pop');if(pop.classList.contains('on')&&!e.target.closest('#pop,[data-act="bell"]'))pop.classList.remove('on');
  if(e.target.id==='mwrap'){closeModal();return}
  if(e.target.id==='dim'){closeDrawer();closeMenu();return}
- const t=e.target.closest('button,a,tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv]');if(!t||t.disabled)return;const d=t.dataset;
+ const t=e.target.closest('button,a,tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv],tr[data-scd]');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='fab'){openFb();return}
  if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
  if(d.rkm){D={id:d.rkm};openDrawer(rkDrawer);return}
+ if(d.scd!==undefined){D={i:+d.scd};openDrawer(scDrawer);return}
+ if(d.att){S.ed.att[d.att]=!S.ed.att[d.att];render();return}
  if(d.rksv){S.rk.sv=d.rksv;S.rk.tab='m';render();return}
  if(d.rkdel!==undefined){RK.m.splice(+d.rkdel,1);render();return}
- if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
+ if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();if(RK_ALL[k].src==='Сторчеки СВМ'){S.ctl.tab='sc';go('control');return}const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
  if(d.dtab){D.tab=d.dtab;redraw();return}
  if(d.devout!==undefined){D.dev.splice(+d.devout,1);const u=USERS.find(x=>x.id===D.id);u.dev=[...D.dev];redraw();toast('Сесію завершено');return}
  if(d.clr){const [ns,k]=d.clr.split('.');S[ns][k]='';if(k==='sv')S[ns].m='';if('limit' in S[ns])S[ns].limit=({pf:40,an:50})[ns]||24;if(ns==='ph')S.ph.sel=[];render();return}
