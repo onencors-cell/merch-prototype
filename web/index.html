@@ -700,6 +700,17 @@ let ROLES=[
  {id:'merch',n:'Мерчендайзер',scope:'points',site:'none',p:new Set(['rt_view','ph_view']),who:'Ольга Мельник'}];
 const roleById=id=>ROLES.find(r=>r.id===id)||ROLES[0];
 
+/* точки й працівники: додаткові дані */
+const CONTACTS=['Світлана, адміністратор','Ігор, завідувач складу','Марина, старший касир','Олексій, директор магазину'];
+POINTS.forEach((p,i)=>{p.contact=CONTACTS[i%4];p.phone='+380 44 '+(200+i*7)+' '+(10+i)+' '+(30+i);p.hours=p.chain==='METRO'?'06:00–23:00':'08:00–22:00';p.note=i%3?'':'Вхід для мерчендайзерів через склад, бейдж на охороні';
+ p.hist=[['01.10.2026','Олена Савчук','Створено з АП v9']].concat(i%2?[['01.11.2026','Віктор Гнатюк','Мерчендайзер: '+person(PEOPLE[(i+1)%7].id).n+' → '+person(p.m).n]]:[],i%3===0?[['01.12.2026','Олена Савчук','АП v13: частота 3×/тиж → '+freq(p)]]:[])});
+const REASONS_F=['За власним бажанням','Переведення в іншу команду','Закінчення договору','Порушення дисципліни'];
+USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20','2025-06-09','2025-11-03','2026-04-14'][i%7];u.fte=u.r==='merch'?[1,1,.75,1,1,.5,.75][i%7]:1;u.tfa=u.r==='admin'||u.r==='manager';u.lock=u.n==='Олег Іваненко';
+ u.dev=u.r==='merch'?[['Планшет Samsung Tab A8','додаток 1.4.2',u.last]]:u.r==='sv'?[['Телефон Xiaomi Redmi Note 13','додаток 1.4.2',u.last],['Chrome на Windows','сайт','19.12, 18:02']]:[['Chrome на Windows','сайт',u.last]];
+ u.hist=[[u.hire.split('-').reverse().join('.'),'Віктор Гнатюк','Прийнято: '+roleById(u.r).n+(u.team!=='—'?', команда '+u.team:'')]];
+ if(u.lock)u.hist.push(['20.12.2026','Система','Вхід заблоковано на 15 хв після 3 невдалих спроб'])});
+{const pr=USERS.find(u=>u.n==='Павло Руденко');pr.fired='2026-11-02';pr.why='За власним бажанням';pr.dev=[];pr.hist.push(['02.11.2026','Сергій Литвин','Звільнено: за власним бажанням. 4 точки передано: Марія Шевчук'])}
+const genPw=()=>'Mch-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));
 /* ============ state ============ */
 const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження'};
 const S={moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
@@ -710,7 +721,7 @@ const S={moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',clien
  ap:{tab:'cur',q:'',chain:'',m:'',st:'',wiz:0,file:'',fx:{},addr:'',pf:'',cmp:'new',when:'sync'},
  pf:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',sv:'',m:'',st:'',viol:false,limit:40,tab:'visits',ctl:false,br:'',proj:'',city:''},
  ph:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',client:'',type:'',limit:24,br:'',proj:'',city:'',sel:[]},
- sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open'},dc:{tab:'chains'},us:{tab:'users'}};
+ sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on'}};
 try{const o=JSON.parse(localStorage.getItem('web-proto')||'null');if(o){S.fb=o.fb||{};S.name=o.name||'';S.frole=o.frole||'';S.theme=o.theme||null}}catch(e){}
 const persist=()=>{try{localStorage.setItem('web-proto',JSON.stringify({fb:S.fb,name:S.name,frole:S.frole,theme:S.theme}))}catch(e){}};
 
@@ -1238,9 +1249,10 @@ P.dicts=()=>{const t=S.dc.tab;let tb='';
 /* --- користувачі й ролі --- */
 P.users=()=>{const t=S.us.tab;
  const head=tabs('us.tab',[['users','Користувачі · '+USERS.length],['roles','Ролі та права']],t);
- if(t==='users')return hdr('Хто має доступ до сайту й додатка',B('Запросити користувача','us',{pri:1,act:'newUser',icon:'plus'}))+head
+ const UL=USERS.filter(u=>S.us.f==='all'||(S.us.f==='on'?!u.fired:!!u.fired));
+ if(t==='users')return hdr('Співробітники, клієнти й адміністратори: хто має доступ до сайту й додатка',B('Додати людину','us',{pri:1,act:'newUser',icon:'plus'}))+head+'<div class="fbar">'+seg('us.f',[['on','Працюють · '+USERS.filter(u=>!u.fired).length],['off','Звільнені · '+USERS.filter(u=>u.fired).length],['all','Усі']],S.us.f)+'</div>'
   +'<section class="card"><div class="tw"><table><thead><tr><th>Ім’я</th><th>Роль</th><th>Команда / компанія</th><th>Область даних</th><th>Статус</th><th>Останній вхід</th></tr></thead><tbody>'
-  +USERS.map(u=>{const r=roleById(u.r);return '<tr tabindex="0" data-open="user:'+u.id+'"><td><div class="row"><span class="av" style="width:36px;height:36px;font-size:12px">'+esc(initials(u.n))+'</span><span><b>'+esc(u.n)+'</b><span class="m">'+esc(u.e)+'</span></span></div></td><td>'+esc(r.n)+'</td><td>'+esc(u.team)+'</td><td>'+SCOPES[r.scope]+'</td><td>'+(u.on?pill('green','Активний'):pill('out','Заблокований'))+'</td><td class="tnum">'+u.last+'</td></tr>'}).join('')
+  +UL.map(u=>{const r=roleById(u.r);return '<tr tabindex="0" data-open="user:'+u.id+'"><td><div class="row"><span class="av" style="width:36px;height:36px;font-size:12px">'+esc(initials(u.n))+'</span><span><b>'+esc(u.n)+'</b><span class="m">'+esc(u.e)+'</span></span></div></td><td>'+esc(r.n)+'</td><td>'+esc(u.team)+'</td><td>'+SCOPES[r.scope]+'</td><td>'+(u.fired?pill('out','Звільнений'):u.lock?pill('red','Заблоковано'):u.on?pill('green','Активний'):pill('out','Заблокований'))+'</td><td class="tnum">'+u.last+'</td></tr>'}).join('')
   +'</tbody></table></div></section>';
  return hdr('Увімкніть або вимкніть кожне право. Зміни діють одразу — перевірте через «Переглянути як» угорі.',B('Створити роль','us',{pri:1,act:'newRole',icon:'plus'}))+head
  +'<section class="card"><div class="tw"><table class="mx"><thead><tr><th>Право</th>'+ROLES.map(r=>'<th>'+esc(r.n)+'<span class="m" style="display:block;font-weight:600">'+USERS.filter(u=>u.r===r.id).length+' корист.</span></th>').join('')+'</tr></thead><tbody>'
@@ -1259,63 +1271,53 @@ const fIn=(l,k,o={})=>'<label class="field"><span>'+l+'</span><input data-d="'+k
 const fSel=(l,k,opts,dis)=>'<label class="field"><span>'+l+'</span><select data-d="'+k+'"'+(dis?' disabled':'')+'>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(String(D[k])===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>';
 const fChips=(l,k,opts,multi,dis)=>'<div class="field"><span>'+l+'</span><div class="chips">'+opts.map(o=>{const on=multi?D[k].includes(o[0]):D[k]===o[0];return '<button type="button" data-dc="'+k+':'+o[0]+':'+(multi?1:0)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(dis?' disabled':'')+'>'+esc(o[1])+'</button>'}).join('')+'</div></div>';
 
-function pointDrawer(){const ed=can('ap_edit'),as=can('rt_assign')&&ed,isNew=!D.id;
+const dtabs=opts=>'<div class="tabs" role="tablist" style="margin-top:-4px">'+opts.map(o=>'<button type="button" role="tab" data-dtab="'+o[0]+'" class="'+((D.tab||opts[0][0])===o[0]?'on':'')+'" aria-selected="'+((D.tab||opts[0][0])===o[0])+'">'+o[1]+'</button>').join('')+'</div>';
+function pointDrawer(){const ed=can('ap_edit'),as=can('rt_assign')&&ed,isNew=!D.id,tab=D.tab||'data';
  const fake={dist:null,seed:D.code?hash(D.code):1,flags:[]};
- return dhead(isNew?'Нова торгова точка':D.code+' · '+D.chain,isNew?'Додати точку':esc(D.addr))
- +mapSVG(fake)
+ let h=dhead(isNew?'Нова торгова точка':D.code+' · '+D.chain,isNew?'Додати точку':esc(D.addr))+(isNew?'':dtabs([['data','Дані'],['hist','Історія і візити']]));
+ if(tab==='hist'){const vs=VISITS.filter(v=>v.p.id===D.id&&v.st!=='plan').sort((a,b)=>a.dk-b.dk).slice(0,8);
+  return h+'<div class="dsec" style="margin-top:0"><h4>Зміни</h4><div class="card">'+[...(D.hist||[])].reverse().map(x=>'<div class="row" style="padding:8px 0;border-top:1px solid var(--line);align-items:flex-start"><span class="m" style="width:84px;flex:none">'+x[0]+'</span><span class="grow"><b style="font-size:14px">'+esc(x[2])+'</b><span class="m" style="display:block">'+esc(x[1])+'</span></span></div>').join('')+'</div></div>'
+  +'<div class="dsec"><h4>Останні візити</h4><div class="card">'+(vs.length?vs.map(v=>'<button type="button" class="row" data-open="visit:'+v.id+'" style="width:100%;text-align:left;padding:8px 0;border-top:1px solid var(--line)"><span class="m" style="width:84px;flex:none">'+dlabel(v.dk)+(isFact(v)?' · '+tm(v.ci):'')+'</span><span class="grow">'+esc(person(v.m).n)+'</span>'+pill(VST[v.st][0],VST[v.st][1])+(v.flags.length?pill('red',v.flags.length+' пор.'):'')+'</button>').join(''):'<p class="m">Візитів ще не було</p>')+'</div></div>'
+  +'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Закрити</button></div>'}
+ return h+mapSVG(fake)
  +fSel('Мережа','chain',CHAINS.map(c=>[c,c]),!ed)
  +fIn('Адреса','addr',{dis:!ed,ph:'вул. Назва, 1'})
  +'<div class="f2">'+fSel('Місто','city',CITIES.map(c=>[c,c]),!ed)+fSel('Геозона','zone',[[100,'100 м'],[150,'150 м'],[200,'200 м'],[300,'300 м']],!ed)+'</div>'
+ +'<div class="f2">'+fIn('Широта','lat',{dis:!ed,ph:'50.4501'})+fIn('Довгота','lng',{dis:!ed,ph:'30.5234'})+'</div>'
+ +(ed?'<div class="acts" style="margin-top:8px"><button type="button" class="b" data-act="geoAddr">'+ic(I.search,16)+'Знайти за адресою</button>'+(isNew?'':'<button type="button" class="b" data-act="geoVisits">'+ic(I.pin,16)+'Взяти з чек-інів</button>')+'</div><p class="m" style="margin:6px 4px 0">Геозона рахується від цих координат. «Взяти з чек-інів» ставить точку в середину останніх 10 чек-інів.</p>':'')
  +fChips('Клієнти','clients',CLIENTS.map(c=>[c,'«'+c+'»']),1,!ed)
  +(showPeople()?fSel('Мерчендайзер','m',PEOPLE.map(p=>[p.id,p.n+' · '+svOf(p.sv).team]),!as):'')
  +fChips('Дні візитів','dd',WD.map((w,i)=>[String(i),w]),1,!ed)
  +'<div class="f2">'+fIn('Хв у ТТ (норма)','min',{type:'number',dis:!ed})+fSel('Статус','st',Object.entries(ST_P).map(([a,b])=>[a,b[1]]),!ed)+'</div>'
+ +'<div class="dsec"><h4>Контакти й доступ</h4><div class="f2">'+fIn('Контактна особа в ТТ','contact',{dis:!ed,ph:'Ім’я, посада'})+fIn('Телефон','phone',{dis:!ed,ph:'+380…'})+'</div><div class="f2">'+fIn('Години роботи','hours',{dis:!ed,ph:'08:00–22:00'})+'<div></div></div>'
+ +'<label class="field"><span>Примітка для мерчендайзера</span><textarea data-d="note"'+(ed?'':' disabled')+' placeholder="Наприклад: вхід через склад">'+esc(D.note||'')+'</textarea></label></div>'
  +(ed?'':'<div class="note">'+ic(I.lock,18)+'<span>Редагування недоступне для ролі «'+esc(role().n)+'». Ви бачите точку в режимі перегляду.</span></div>')
  +'<div class="dfoot">'+(ed?'<button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="savePoint">'+(isNew?'Додати точку':'Зберегти зміни')+'</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
 
-function visitDrawer(){const v=VISITS.find(x=>x.id===D.id);const p=v.p;const fact=isFact(v);
- const hasPh=fact,ans=fact?[['Планограма',v.seed%5?'Так':'Ні · немає місця на полиці'],['OOS',v.oos>8?'2 SKU · немає на складі':v.oos>3?'1 SKU · не виставлено':'Усе в наявності'],['Фейсинги «Морошка 0,5 л»',(4+v.seed%3)+' з цілі 6'],['Ціна «Морошка 1,5 л»',fmt(28+v.seed%4+0.9,2)+' грн'],['Промо-цінник',v.seed%4===0?'Є':'Немає']]:[];
- const t=v.ci,dd=v.dur||0;
- const steps=fact?[['Чек-ін',t,(v.flags.includes('geo')?'поза геозоною, ':'у геозоні, ')+fmt(v.dist)+' м'],['Фото ДО',t+2,'3 фото'],['Анкета',t+Math.round(dd*.35),'5 відповідей'],['Фото ПІСЛЯ',t+Math.max(3,dd-3),'2 фото'],['Чек-аут',v.co,dd+' хв у точці']]:[];
- const canR=can('vr')&&fact;
- return dhead(dfull(v.dk)+(showPeople()?' · '+esc(person(v.m).n):''),v.chain+', '+esc(p.addr))
- +'<div class="pills" style="margin-bottom:12px">'+pill(VST[v.st][0],VST[v.st][1])+v.flags.map(f=>pill('red',FLAG[f])).join('')+'</div>'
- +(fact?'<div class="dsec"><ol class="tl">'+steps.map((s,i)=>'<li class="done"><span class="num">'+(i+1)+'</span><div><b>'+s[0]+' · '+tm(s[1])+'</b><span class="m">'+s[2]+'</span></div></li>').join('')+'</ol></div>'
-  :'<div class="card">'+(v.st==='skip'?'<b>Причина пропуску</b><p class="m" style="margin:4px 0 0">'+esc(v.reason)+'</p>':v.st==='plan'?'<b>Візит заплановано на '+tm(v.plan)+'</b><p class="m" style="margin:4px 0 0">Мерчендайзер ще не дістався точки.</p>':'<b>Мерчендайзер не відмітився і не вказав причину</b><p class="m" style="margin:4px 0 0">Плановий час '+tm(v.plan)+'. Автоматично позначено як порушення.</p>')+'</div>')
- +(fact?'<div class="dsec"><h4>Контроль візиту</h4><div class="card"><dl class="kv" style="margin:0"><dt>Тип візиту</dt><dd>'+VT[v.vt][1]+'</dd><dt>Черговість</dt><dd>за планом '+(v.op||'—')+', фактично '+v.of+'</dd><dt>Тривалість</dt><dd>'+v.dur+' хв з '+v.pdur+' за планом</dd><dt>Фото на старті</dt><dd'+(v.flags.includes('ptime')?' class="down"':'')+'>'+tm(v.ps)+' · '+dmin(v.ps,v.ci)+' від чек-іну</dd><dt>Фото в кінці</dt><dd>'+tm(v.pe)+'</dd><dt>Відстань від ТТ</dt><dd>на старті '+fmt(v.dist)+' м, у кінці '+fmt(v.dist2)+' м</dd><dt>Дорога</dt><dd>'+(v.road!=null?v.road+' хв від попередньої ТТ':'перша точка дня')+'</dd><dt>Ставка МЧ</dt><dd>'+fmt(FTE[v.m]||1,2)+' · '+perMonth(v.m)+' візитів на місяць</dd></dl></div></div>':'')
- +'<div class="dsec"><h4>Геолокація</h4>'+mapSVG(v)+'</div>'
- +(hasPh?'<div class="dsec"><h4>Фото ДО</h4><div class="photos">'+[0,1,2].map(i=>photo(v.seed+i,true,capOf(v,2))).join('')+'</div></div><div class="dsec"><h4>Фото ПІСЛЯ</h4><div class="photos">'+[0,1].map(i=>photo(v.seed+i+3,false,capOf(v,dd-3))).join('')+'</div></div>'
-  +(()=>{const AR=ansFor(v).filter(x=>role().scope!=='brands'||x.o.client===MY.brand);if(!AR.length)return '<div class="dsec"><h4>Анкета · Стандарт «Морошка»</h4><div class="card"><dl class="kv" style="margin:0">'+ans.map(a=>'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>').join('')+'</dl></div></div>';
-   return [...new Set(AR.map(x=>x.o))].map(o=>'<div class="dsec"><h4>Анкета · '+esc(o.n)+'</h4><div class="card"><dl class="kv" style="margin:0">'+AR.filter(x=>x.o===o).map(x=>'<dt>'+esc(x.q.t)+'</dt><dd>'+esc(x.fact)+(x.ok===false?' '+pill('red','ціль '+esc(x.exp)):'')+(x.cm?'<span class="m" style="display:block">'+esc(x.cm)+'</span>':'')+'</dd>').join('')+'</dl></div></div>').join('')})():'')
- +(fact?'<div class="dsec"><h4>Перевірка супервайзера</h4><div class="card"><div class="row"><span class="grow"><b>'+VERD[v.verdict][1]+'</b><span class="m" style="display:block">'+(v.verdict==='wait'?'Супервайзер '+svOf(v.sv).n+' ще не переглянув':svOf(v.sv).n+' · '+dlabel(v.dk)+', 19:'+String(10+v.seed%40))+'</span></span>'+pill(VERD[v.verdict][0],VERD[v.verdict][1])+'</div>'+(v.verdict==='ret'?'<p class="m" style="margin:8px 0 0">«'+(v.comment?esc(v.comment):'Фото ПІСЛЯ розмите, перезніміть полицю повністю')+'»</p>':'')+'</div>'
-  +(canR?'<label class="field"><span>Коментар для мерчендайзера (якщо повертаєте)</span><textarea data-d="cmt" placeholder="Що потрібно виправити">'+esc(D.cmt)+'</textarea></label>':'')+'</div>':'')
- +'<div class="dfoot">'+(canR?'<button type="button" class="b" data-act="verdict" data-v="ret">Повернути</button><button type="button" class="b pri" data-act="verdict" data-v="ok">Прийняти візит</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
-
-function taskDrawer(){const isNew=!D.id;const ro=!can('tk');
- const pts=POINTS.filter(ptInScope);
- if(!isNew){const t=TASKS.find(x=>x.id===D.id),p=POINTS.find(x=>x.code===t.pt)||{chain:'',addr:t.pt},s=taskState(t);
-  return dhead('Завдання · від '+esc(t.by),esc(t.t))+'<div class="pills" style="margin-bottom:12px">'+pill(TST[s][0],TST[s][1])+pill(t.pr==='Високий'?'red':'',t.pr)+(t.ph?pill('','Потрібне фото'):'')+'</div>'
-  +'<div class="card"><dl class="kv" style="margin:0"><dt>Точка</dt><dd>'+esc(p.chain)+', '+esc(p.addr)+'</dd><dt>Виконавець</dt><dd>'+esc(person(t.m).n)+'</dd><dt>Дедлайн</dt><dd>'+dfull(dkOf(t.dl))+'</dd></dl></div>'
-  +(t.st==='done'&&t.ph?'<div class="dsec"><h4>Фотозвіт виконання</h4><div class="photos">'+photo(t.id*7,false,dlabel(dkOf(t.dl)+0)+'.2026 14:2'+t.id)+'</div></div>':'')
-  +'<div class="dfoot">'+(t.st==='done'?'<button type="button" class="b" data-act="closeDr">Закрити</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>'+B('Позначити виконаним','tk',{pri:1,act:'taskDone'}))+'</div>'}
- return dhead('Нове завдання','Що потрібно зробити?')
- +fIn('Назва','t',{ph:'Наприклад: виставити промо-стійку'})
- +'<label class="field"><span>Опис (необов’язково)</span><textarea data-d="desc" placeholder="Деталі для мерчендайзера">'+esc(D.desc)+'</textarea></label>'
- +fSel('Торгова точка','pt',[['','Оберіть точку'],...pts.map(p=>[p.code,p.code+' · '+p.chain+', '+p.addr])])
- +fSel('Виконавець','m',[['','Мерчендайзер точки'],...scPeople().map(p=>[p.id,p.n])])
- +'<div class="f2">'+fIn('Дедлайн','dl',{type:'date'})+'<div></div></div>'
- +fChips('Пріоритет','pr',[['Низький','Низький'],['Середній','Середній'],['Високий','Високий']],0)
- +'<div class="row" style="margin-top:16px"><span class="grow"><b style="font-size:14px">Потрібне фото як підтвердження</b></span><button type="button" class="tg '+(D.ph?'on':'')+'" data-dt="ph" aria-pressed="'+D.ph+'" aria-label="Потрібне фото"></button></div>'
- +'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="saveTask"'+(ro?' disabled':'')+'>Створити завдання</button></div>'}
-
-function userDrawer(){const isNew=!D.id;
- return dhead(isNew?'Запрошення':'Користувач',isNew?'Новий користувач':esc(D.n))
- +fIn('Ім’я та прізвище','n',{ph:'Ім’я Прізвище'})+fIn(D.r==='merch'?'Телефон (вхід у додаток)':'Email (вхід на сайт)','e',{ph:D.r==='merch'?'+380…':'name@agency.ua'})
- +fSel('Роль','r',ROLES.map(r=>[r.id,r.n]))
+function userDrawer(){const isNew=!D.id,tab=isNew?'prof':(D.tab||'prof'),emp=D.r==='merch'||D.r==='sv',fired=!!D.fired;
+ let h=dhead(isNew?'Новий користувач':(fired?'Звільнений · ':'')+roleById(D.r).n,isNew?'Додати людину':esc(D.n))+(isNew?'':dtabs([['prof','Профіль'],['sec','Вхід і безпека'],['hist','Історія']]));
+ if(tab==='hist')return h+'<div class="card">'+[...(D.hist||[])].reverse().map(x=>'<div class="row" style="padding:8px 0;border-top:1px solid var(--line);align-items:flex-start"><span class="m" style="width:84px;flex:none">'+x[0]+'</span><span class="grow"><b style="font-size:14px">'+esc(x[2])+'</b><span class="m" style="display:block">'+esc(x[1])+'</span></span></div>').join('')+'</div><div class="dfoot"><button type="button" class="b" data-act="closeDr">Закрити</button></div>';
+ if(tab==='sec'){const site=roleById(D.r).site!=='none';
+  return h+'<div class="card"><dl class="kv" style="margin:0"><dt>Логін</dt><dd><b>'+esc(D.e.replace('тел. ',''))+'</b></dd><dt>Вхід</dt><dd>'+(site?'сайт і додаток':'лише додаток')+'</dd><dt>Стан</dt><dd>'+(fired?pill('out','Доступ закрито'):D.lock?pill('red','Заблоковано після 3 спроб'):D.on?pill('green','Активний'):pill('','Вимкнено'))+'</dd></dl>'
+  +(D.lock&&!fired?'<button type="button" class="b" data-act="unlockUser" style="margin-top:10px">'+ic(I.lock,16)+'Розблокувати зараз</button>':'')+'</div>'
+  +'<div class="dsec"><h4>Пароль</h4><div class="acts"><button type="button" class="b" data-act="resetPw">Надіслати посилання для зміни</button><button type="button" class="b" data-act="tempPw">Видати тимчасовий пароль</button></div>'+(D.tmp?'<div class="note" style="margin-top:10px">'+ic(I.lock,18)+'<span>Тимчасовий пароль: <b style="color:var(--ink);font-size:15px;letter-spacing:.5px">'+D.tmp+'</b>. Передайте його особисто. Під час першого входу система попросить придумати свій.</span></div>':'')+'</div>'
+  +(site?'<div class="row" style="margin-top:14px;min-height:44px"><span class="grow"><b style="font-size:14px">Підтвердження входу кодом</b><span class="m" style="display:block">Код у SMS або в застосунку при вході на сайт</span></span><button type="button" class="tg '+(D.tfa?'on':'')+'" data-dt="tfa" aria-pressed="'+!!D.tfa+'" aria-label="Двофакторний вхід"></button></div>':'')
+  +'<div class="dsec"><h4>Пристрої й сесії</h4><div class="card">'+(D.dev&&D.dev.length?D.dev.map((x,i)=>'<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="grow"><b style="font-size:14px">'+esc(x[0])+'</b><span class="m" style="display:block">'+esc(x[1])+' · останній раз '+esc(x[2])+'</span></span><button type="button" class="lnk" data-devout="'+i+'">Вийти</button></div>').join('')+'<button type="button" class="b full" data-act="devAll" style="margin-top:10px">Вийти на всіх пристроях</button>':'<p class="m" style="margin:0">Активних сесій немає</p>')+'</div></div>'
+  +'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="saveUser">Зберегти</button></div>'}
+ if(D.firing)return h+'<div class="card"><b>Звільнення: '+esc(D.n)+'</b><p class="m" style="margin:4px 0 0">Доступ закриється автоматично в день звільнення. Візити, фото й відповіді зберігаються.</p></div>'
+  +'<div class="f2">'+fIn('Останній робочий день','fdate',{type:'date'})+fSel('Причина','fwhy',REASONS_F.map(r=>[r,r]))+'</div>'
+  +(D.r==='merch'?(()=>{const pid=(PEOPLE.find(p=>p.n===D.n)||{}).id,n=POINTS.filter(p=>p.m===pid).length;return '<div class="field"><span>Його точки ('+n+')</span><select data-d="fto">'+[['','Залишити без мерчендайзера (позначаться в АП)']].concat(PEOPLE.filter(p=>p.id!==pid).map(p=>[p.id,'Передати: '+p.n+' · '+svOf(p.sv).team])).map(o=>'<option value="'+o[0]+'"'+(D.fto===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></div>'})():'')
+  +'<div class="dfoot"><button type="button" class="b" data-act="fireCancel">Назад</button><button type="button" class="b pri" data-act="fireDo" style="background:var(--down);color:#fff">Звільнити</button></div>';
+ return h+fIn('Ім’я та прізвище','n',{ph:'Ім’я Прізвище'})+fSel('Роль','r',ROLES.map(r=>[r.id,r.n]))
+ +fIn(D.r==='merch'?'Телефон (логін у додаток)':'Email (логін на сайт)','e',{ph:D.r==='merch'?'+380…':'name@agency.ua'})
  +fSel('Команда / компанія','team',[['—','—'],['Оболонь','Оболонь'],['Поділ','Поділ'],['«Морошка»','«Морошка»'],['«Галичина»','«Галичина»'],['«Чистюля»','«Чистюля»']])
+ +(emp?'<div class="f2">'+fIn('Дата прийому','hire',{type:'date'})+(D.r==='merch'?fSel('Ставка','fte',[[1,'1 · повний день'],[.75,'0,75'],[.5,'0,5 · пів дня']]):'<div></div>')+'</div>':'')
+ +(isNew?'<div class="field"><span>Як отримає доступ</span><div class="seg" role="group">'+[['inv',D.r==='merch'?'SMS із посиланням':'Лист із посиланням'],['tmp','Тимчасовий пароль']].map(o=>'<button type="button" data-dc="how:'+o[0]+':0" class="'+(D.how===o[0]?'on':'')+'" aria-pressed="'+(D.how===o[0])+'">'+o[1]+'</button>').join('')+'</div><span class="m" style="display:block;margin:6px 4px 0">'+(D.how==='tmp'?'Пароль покажемо після збереження. Під час першого входу людина задасть свій.':'Людина сама задасть пароль за посиланням. Посилання діє 72 години.')+'</span></div>':'')
  +'<div class="note">'+ic(I.help,18)+'<span>Область даних для ролі «'+esc(roleById(D.r).n)+'»: <b>'+SCOPES[roleById(D.r).scope]+'</b>. Доступ до сайту: <b>'+SITE[roleById(D.r).site]+'</b>.</span></div>'
- +(isNew?'':'<div class="row" style="margin-top:16px"><span class="grow"><b style="font-size:14px">Активний</b><span class="m" style="display:block">Вимкніть, щоб заблокувати вхід</span></span><button type="button" class="tg '+(D.on?'on':'')+'" data-dt="on" aria-pressed="'+D.on+'" aria-label="Активний"></button></div><button type="button" class="lnk" data-act="resetPw" style="margin-top:8px">Надіслати посилання для зміни пароля</button>')
- +'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="saveUser">'+(isNew?'Надіслати запрошення':'Зберегти')+'</button></div>'}
+ +(isNew||fired?'':'<div class="row" style="margin-top:16px"><span class="grow"><b style="font-size:14px">Доступ увімкнено</b><span class="m" style="display:block">Тимчасово вимкнути вхід, не звільняючи</span></span><button type="button" class="tg '+(D.on?'on':'')+'" data-dt="on" aria-pressed="'+D.on+'" aria-label="Доступ увімкнено"></button></div>')
+ +(fired?'<div class="note">'+ic(I.alert,18)+'<span>Звільнено '+D.fired.split('-').reverse().join('.')+' · '+esc(D.why||'')+'</span></div>':'')
+ +'<div class="dfoot">'+(isNew?'<button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="saveUser">'+(D.how==='tmp'?'Створити й показати пароль':'Створити й надіслати запрошення')+'</button>'
+  :(fired?'<button type="button" class="b" data-act="rehire">Повернути на роботу</button>':(emp?'<button type="button" class="b" data-act="fireStart" style="color:var(--down)">Звільнити</button>':''))+'<button type="button" class="b pri" data-act="saveUser">Зберегти</button>')+'</div>'}
 
 function dictDrawer(){const t=D.kind;
  return dhead('Довідник','Додати '+({chains:'мережу',sku:'SKU',clients:'клієнта'}[t]))
@@ -1401,7 +1403,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(P[h]
 function closeMenu(){$('side').classList.remove('on');if(!drawFn)$('dim').classList.remove('on')}
 
 /* ============ actions ============ */
-const pointDraft=p=>({...p,clients:[...p.clients],dd:p.days.map((x,i)=>x?String(i):null).filter(x=>x!==null)});
+const pointDraft=p=>({...p,tab:'data',clients:[...p.clients],dd:p.days.map((x,i)=>x?String(i):null).filter(x=>x!==null)});
 const ACT={
  menu(){$('side').classList.add('on');$('dim').classList.add('on')},
  theme(){S.theme=dark()?'light':'dark';persist();applyTheme();render();if(drawFn)redraw();if(S.out)renderLogin()},
@@ -1428,11 +1430,11 @@ const ACT={
  rmChart(t,d){S.saved.splice(+d.i,1);render();toast('Графік прибрано')},
  toViol(){S.pf.per=S.f.per;S.pf.from=S.f.from;S.pf.to=S.f.to;S.pf.viol=true;S.pf.chain=S.f.chain;S.pf.sv=S.f.sv;S.pf.m=S.f.m;go('planfact')},
  exportAP(){job('АП','АП_v'+APV+'.csv','Адресна програма, версія '+APV,()=>apCsv())},
- addPoint(){D={id:0,code:'TT-03'+String(POINTS.length+10).padStart(2,'0'),chain:'АТБ',addr:'',city:'Київ',clients:['Морошка'],m:scPeople()[0]?scPeople()[0].id:'om',dd:['0','2','4'],min:25,st:'n',zone:150};openDrawer(pointDrawer)},
- savePoint(){if(!String(D.addr).trim()){toast('Вкажіть адресу');return}if(!D.clients.length){toast('Оберіть хоча б одного клієнта');return}if(!D.dd.length){toast('Оберіть хоча б один день візиту');return}
+ addPoint(){D={id:0,code:'TT-03'+String(POINTS.length+10).padStart(2,'0'),chain:'АТБ',addr:'',city:'Київ',clients:['Морошка'],m:scPeople()[0]?scPeople()[0].id:'om',dd:['0','2','4'],min:25,st:'n',zone:150,lat:'',lng:'',contact:'',phone:'',hours:'08:00–22:00',note:'',tab:'data'};openDrawer(pointDrawer)},
+ savePoint(){if(!String(D.addr).trim()){toast('Вкажіть адресу');return}if(D.id){const o=POINTS.find(p=>p.id===D.id),ch=[];[['addr','Адреса'],['lat','Широта'],['lng','Довгота'],['zone','Геозона'],['contact','Контакт'],['phone','Телефон'],['hours','Години роботи'],['min','Хв у ТТ'],['m','Мерчендайзер']].forEach(([k,n])=>{if(String(o[k]??'')!==String(D[k]??''))ch.push(n+': '+(k==='m'?person(o[k]).n:o[k]||'—')+' → '+(k==='m'?person(D[k]).n:D[k]||'—'))});if(ch.length)D.hist=[...(o.hist||[]),[dlabel(0)+'.2026',role().who,ch.join('; ')]]}if(!D.clients.length){toast('Оберіть хоча б одного клієнта');return}if(!D.dd.length){toast('Оберіть хоча б один день візиту');return}
   const days=WD.map((_,i)=>D.dd.includes(String(i)));const rec={...D,days,min:+D.min||20,zone:+D.zone};delete rec.dd;
   if(D.id){const i=POINTS.findIndex(p=>p.id===D.id);POINTS[i]={...POINTS[i],...rec};toast('Збережено. '+person(rec.m).n+' отримає оновлення під час синхронізації')}
-  else{rec.id=Math.max(...POINTS.map(p=>p.id))+1;rec.lat='50.4'+(500+rec.id);rec.lng='30.5'+(100+rec.id);POINTS.push(rec);toast('Точку '+rec.code+' додано')}
+  else{rec.id=Math.max(...POINTS.map(p=>p.id))+1;if(!rec.lat){rec.lat='50.4'+(500+rec.id);rec.lng='30.5'+(100+rec.id)}rec.hist=[[dlabel(0)+'.2026',role().who,'Створено вручну']];POINTS.push(rec);toast('Точку '+rec.code+' додано')}
   closeDrawer();render()},
  wizStart(){S.ap.wiz=1;S.ap.fx={};S.ap.addr='';S.ap.pf='';S.ap.cmp='new';render();window.scrollTo(0,0)},
  wizSample(){startCheck('АП_грудень_v'+(APV+1)+'.xlsx')},
@@ -1504,8 +1506,23 @@ const ACT={
   if(D.kind==='sku')SKU.push([D.code||'48209'+SKU.length,n,D.brand,+D.face||0,+D.price||0]);
   if(D.kind==='clients'){CLIENTS.push(n);CL_INFO[n]=[D.cat||'—',D.kam||'—']}
   closeDrawer();render();toast('Додано до довідника')},
- newUser(){D={id:0,n:'',e:'',r:'merch',team:'Оболонь',on:true};openDrawer(userDrawer)},
- saveUser(){if(!String(D.n).trim()){toast('Вкажіть ім’я');return}
+ newUser(){D={id:0,n:'',e:'',r:'merch',team:'Оболонь',on:true,hire:isoOf(0),fte:1,how:'inv',dev:[],hist:[]};openDrawer(userDrawer)},
+ unlockUser(){D.lock=false;D.hist.push([dlabel(0)+'.2026',role().who,'Блокування знято вручну']);const u=USERS.find(x=>x.id===D.id);u.lock=false;u.hist=D.hist;redraw();render();toast('Вхід розблоковано')},
+ tempPw(){D.tmp=genPw();D.hist.push([dlabel(0)+'.2026',role().who,'Видано тимчасовий пароль']);const u=USERS.find(x=>x.id===D.id);if(u)u.hist=D.hist;redraw();toast('Тимчасовий пароль створено')},
+ devAll(){D.dev=[];const u=USERS.find(x=>x.id===D.id);u.dev=[];redraw();toast('Сесії завершено на всіх пристроях')},
+ fireStart(){D.firing=true;D.fdate=isoOf(0);D.fwhy=REASONS_F[0];D.fto='';redraw()},
+ fireCancel(){D.firing=false;redraw()},
+ fireDo(){const u=USERS.find(x=>x.id===D.id),pid=(PEOPLE.find(p=>p.n===D.n)||{}).id;let msg='';
+  if(pid){const pts=POINTS.filter(p=>p.m===pid);if(D.fto){pts.forEach(p=>{p.m=D.fto;p.hist.push([dlabel(0)+'.2026',role().who,'Мерчендайзер: '+D.n+' → '+person(D.fto).n+' (звільнення)'])});msg=' '+pts.length+' точок передано: '+person(D.fto).n+'.'}else msg=' '+pts.length+' точок без мерчендайзера.'}
+  u.fired=D.fdate;u.why=D.fwhy;u.on=false;u.dev=[];u.hist.push([D.fdate.split('-').reverse().join('.'),role().who,'Звільнено: '+D.fwhy.toLowerCase()+'.'+msg]);
+  closeDrawer();render();toast(D.n+': звільнення оформлено.'+msg)},
+ rehire(){const u=USERS.find(x=>x.id===D.id);delete u.fired;u.on=true;u.hist.push([dlabel(0)+'.2026',role().who,'Повернуто на роботу']);closeDrawer();render();toast(D.n+' знову має доступ')},
+ geoAddr(){if(!String(D.addr).trim()){toast('Спершу вкажіть адресу');return}const h=hash(D.addr+D.city);D.lat=(50.40+(h%900)/10000).toFixed(4);D.lng=(30.40+((h>>8)%1500)/10000).toFixed(4);redraw();toast('Координати знайдено за адресою')},
+ geoVisits(){const h=hash(D.code);D.lat=(+D.lat+((h%7)-3)/10000).toFixed(4);D.lng=(+D.lng+(((h>>4)%7)-3)/10000).toFixed(4);redraw();toast('Середина останніх 10 чек-інів: зсув '+(5+h%25)+' м')},
+ saveUser(){if(!String(D.n).trim()){toast('Вкажіть ім’я');return}if(!String(D.e).trim()){toast(D.r==='merch'?'Вкажіть телефон: це логін у додаток':'Вкажіть email: це логін на сайт');return}
+  if(!D.id){const nu={...D,id:Math.max(...USERS.map(u=>u.id))+1,n:D.n.trim(),last:'ще не входив',hist:[[dlabel(0)+'.2026',role().who,'Прийнято: '+roleById(D.r).n]]};delete nu.how;USERS.push(nu);
+   if(D.how==='tmp'){D={...nu,tab:'sec',tmp:genPw()};openDrawer(userDrawer);render();toast('Користувача створено. Передайте тимчасовий пароль');return}
+   closeDrawer();render();toast('Запрошення надіслано: '+nu.n);return}
   if(D.id){const i=USERS.findIndex(u=>u.id===D.id);USERS[i]={...USERS[i],...D};toast('Збережено')}
   else{USERS.push({...D,id:Math.max(...USERS.map(u=>u.id))+1,n:D.n.trim(),last:'ще не входив'});toast('Запрошення надіслано: '+D.n.trim())}
   closeDrawer();render()},
@@ -1548,6 +1565,8 @@ document.addEventListener('click',e=>{
  if(t.id==='fab'){openFb();return}
  if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
+ if(d.dtab){D.tab=d.dtab;redraw();return}
+ if(d.devout!==undefined){D.dev.splice(+d.devout,1);const u=USERS.find(x=>x.id===D.id);u.dev=[...D.dev];redraw();toast('Сесію завершено');return}
  if(d.clr){const [ns,k]=d.clr.split('.');S[ns][k]='';if(k==='sv')S[ns].m='';if('limit' in S[ns])S[ns].limit=({pf:40,an:50})[ns]||24;if(ns==='ph')S.ph.sel=[];render();return}
  if(d.km){S.chart.m=d.km;render();return}
  if(d.pfm){S.pf.m=d.pfm;S.pf.tab='visits';S.moreF.pf=false;render();toast('Візити: '+person(d.pfm).n);return}
@@ -1555,7 +1574,7 @@ document.addEventListener('click',e=>{
   if(k==='visit'){D={id:+id,cmt:''};openDrawer(visitDrawer)}
   if(k==='point'){D=pointDraft(POINTS.find(p=>p.id===+id));openDrawer(pointDrawer)}
   if(k==='task'){D={id:+id};openDrawer(taskDrawer)}
-  if(k==='user'){D={...USERS.find(u=>u.id===+id)};openDrawer(userDrawer)}
+  if(k==='user'){const u=USERS.find(u=>u.id===+id);D={...u,dev:[...(u.dev||[])],hist:[...(u.hist||[])],tab:'prof'};openDrawer(userDrawer)}
   return}
  if(d.act&&ACT[d.act]){ACT[d.act](t,d,e);return}
  if(d.set){const [path,val]=d.set.split(':');const [ns,key]=path.split('.');S[ns][key]=val;if(key==='per')S[ns].limit&&(S[ns].limit=({pf:40,an:50})[ns]||24);render();return}
