@@ -489,6 +489,7 @@ const person=id=>PEOPLE.find(p=>p.id===id)||{n:'—',sv:''};
 /* проєкти (робочі середовища) */
 const WS=[{id:'rd',n:'PG RD',client:'P&G',oos:false,zone:300,aq:1,blind:true,apfmt:'АП P&G · шапка в 4-му рядку, план по датах',cap:110,blocks:{tasks:true,aq:true,storecheck:true,learning:true}},
  {id:'base',n:'PG Base',client:'P&G',oos:true,zone:300,aq:1,blind:true,apfmt:'АП P&G · шапка в 4-му рядку, план по датах',cap:110,blocks:{tasks:true,aq:true,storecheck:true,learning:true}}];
+let SHORTV={rd:{},base:{}};
 const SV_PRJ={ik:'rd',sl:'base'};
 const prjOf=m=>SV_PRJ[person(m).sv];
 const apPt=p=>ptInScope(p)&&prjOf(p.m)===S.ap.ws;
@@ -527,6 +528,7 @@ const PT_RAW=[
  ['TT0127','Фора','вул. Святошинська, 27','Вишневе','М','yk','1010010',20,'a'],
  ['TT0128','Varus','вул. Європейська, 31','Вишневе','Г','yk','0101011',25,'n']];
 let POINTS=PT_RAW.map((r,i)=>({id:i+1,code:r[0],chain:r[1],addr:r[2],city:r[3],clients:[...r[4]].map(x=>CL_L[x]),m:r[5],days:[...r[6]].map(x=>x==='1'),min:r[7],st:r[8],zone:150,lat:(50.42+R()*0.1).toFixed(4),lng:(30.40+R()*0.2).toFixed(4)}));
+{const a=POINTS.find(p=>p.m==='om'),b=POINTS.find(p=>p.m==='ms');if(a)a.m2='ap';if(b)b.m2='dt'}
 const ST_P={a:['ok','Активна'],n:['green','Нова'],p:['','Пауза']};
 const freq=p=>p.days.filter(Boolean).length+'×/тиж';
 
@@ -948,10 +950,10 @@ P.dashboard=()=>{
 
 /* --- АП --- */
 function apRows(){const A=S.ap,q=A.q.trim().toLowerCase();
- return POINTS.filter(p=>apPt(p)&&(!A.chain||p.chain===A.chain)&&(!A.m||p.m===A.m)&&(!A.sv||person(p.m).sv===A.sv)&&(!A.st||p.st===A.st)&&(!q||(p.code+' '+p.chain+' '+p.addr+' '+p.city+' '+person(p.m).n).toLowerCase().includes(q)))}
+ return POINTS.filter(p=>apPt(p)&&(!A.chain||p.chain===A.chain)&&(!A.m||p.m===A.m||p.m2===A.m)&&(!A.sv||person(p.m).sv===A.sv)&&(!A.st||p.st===A.st)&&(!q||(p.code+' '+p.chain+' '+p.addr+' '+p.city+' '+person(p.m).n).toLowerCase().includes(q)))}
 function apTable(){const rows=apRows();
  return '<div class="tw"><table><thead><tr><th>Код ТТ</th><th>Мережа</th><th>Адреса</th><th>Місто</th><th>Клієнти</th>'+(showPeople()?'<th>Мерчендайзер</th>':'')+'<th>Дні візитів<br><span style="letter-spacing:4px">ПВСЧПСН</span></th><th>Частота</th><th>Хв у ТТ</th><th>Статус</th></tr></thead><tbody>'
- +(rows.length?rows.map(p=>'<tr tabindex="0" data-open="point:'+p.id+'"><td class="tnum"><b>'+p.code+'</b></td><td>'+esc(p.chain)+'</td><td class="wrap">'+esc(p.addr)+'</td><td>'+esc(p.city)+'</td><td>'+p.clients.map(c=>'«'+c+'»').join(', ')+'</td>'+(showPeople()?'<td>'+esc(person(p.m).n)+'</td>':'')+'<td>'+dayDots(p.days)+'</td><td>'+freq(p)+'</td><td class="tnum">'+p.min+'</td><td>'+pill(ST_P[p.st][0],ST_P[p.st][1])+'</td></tr>').join(''):'<tr><td colspan="10" class="empty">Нічого не знайдено. Змініть пошук або фільтри.</td></tr>')
+ +(rows.length?rows.map(p=>'<tr tabindex="0" data-open="point:'+p.id+'"><td class="tnum"><b>'+p.code+'</b></td><td>'+esc(p.chain)+'</td><td class="wrap">'+esc(p.addr)+'</td><td>'+esc(p.city)+'</td><td>'+p.clients.map(c=>'«'+c+'»').join(', ')+'</td>'+(showPeople()?'<td>'+esc(person(p.m).n)+(p.m2?'<span class="m">+ '+esc(person(p.m2).n)+' · два МЧ за планом</span>':'')+'</td>':'')+'<td>'+dayDots(p.days)+'</td><td>'+freq(p)+'</td><td class="tnum">'+p.min+'</td><td>'+pill(ST_P[p.st][0],ST_P[p.st][1])+'</td></tr>').join(''):'<tr><td colspan="10" class="empty">Нічого не знайдено. Змініть пошук або фільтри.</td></tr>')
  +'</tbody></table></div><div class="foot"><span class="m">Показано '+rows.length+' з '+POINTS.filter(apPt).length+' ТТ</span></div>'}
 P.ap=()=>{
  if(S.ap.wiz)return wizard();
@@ -1525,7 +1527,8 @@ P.users=()=>{const t=S.us.tab;
    +T(w,'blind',w.blind,'Тайна перевірка','СВМ не бачить, чиї відповіді оцінює')
    +T(w,'learning',w.blocks.learning,'Навчання й тести','')
    +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Радіус геозони</b><span class="m" style="display:block">свій радіус для мережі задається в «Довідниках»</span></span><b>'+w.zone+' м</b></div>'
-   +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Рейтинг</b><span class="m" style="display:block">ваги в розділі «Рейтинг», «он-топ» до '+w.cap+'%</span></span><b>'+RK.m.map(x=>x[1]).join(' / ')+'</b></div></section>').join('')+'</div>'}
+   +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Рейтинг</b><span class="m" style="display:block">ваги в розділі «Рейтинг», «он-топ» до '+w.cap+'%</span></span><b>'+RK.m.map(x=>x[1]).join(' / ')+'</b></div></section>').join('')+'</div>'
+  +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Короткий візит: пороги по проєктах і мережах</b><span class="m grow">візит коротший за поріг позначається порушенням «Короткий візит»; заповнює адміністратор</span></div><div class="tw"><table><thead><tr><th>Мережа</th>'+WS.map(w=>'<th>'+w.n+', хв</th>').join('')+'<th>Або менше норми ТТ</th></tr></thead><tbody>'+CHAINS.map(c=>'<tr><td><b>'+esc(c)+'</b></td>'+WS.map(w=>'<td><input class="inp" type="number" min="1" style="width:80px" value="'+((SHORTV[w.id]||{})[c]??(['METRO','Novus'].includes(c)?15:10))+'" data-shv="'+w.id+':'+c+'"'+(ed?'':' disabled')+' aria-label="Поріг '+esc(c)+' '+w.n+'"></td>').join('')+'<td class="m">50% норми</td></tr>').join('')+'</tbody></table></div></section>'}
  if(t==='ts'){const days=Array.from({length:14},(_,i)=>13-i),W=USERS.filter(u=>!u.fired&&(u.r==='merch'||u.r==='sv'));const code=(u,d)=>{const dw=(6-d%7+7)%7;if(dw>=5)return 'В';if(u.n==='Юлія Кравець'&&d>=3&&d<=5)return 'Л';if(u.r==='sv'&&dw===(u.team==='Оболонь'?4:0))return 'О';return 'Р'};
   return hdr('Табель за 2 тижні: Р — робочий, О — офісний день СВМ, Л — лікарняний, В — вихідний. Лікарняні й відпустки вносить менеджер.',B('Внести лікарняний','us',{act:'edDemo'}))+head
   +'<section class="card"><div class="tw"><table class="ts"><thead><tr><th>Співробітник</th>'+days.map(d=>'<th class="tnum">'+(20-d)+'.12</th>').join('')+'<th>Р</th><th>Л</th></tr></thead><tbody>'
@@ -1564,6 +1567,7 @@ function visitDrawer(){const v=VISITS.find(x=>x.id===D.id);const p=v.p;const fac
  
  return dhead(dfull(v.dk)+(showPeople()?' · '+esc(person(v.m).n):''),v.chain+', '+esc(p.addr))
  +'<div class="pills" style="margin-bottom:12px">'+pill(VST[v.st][0],VST[v.st][1])+v.flags.map(f=>pill('red',FLAG[f])).join('')+'</div>'
+ +(v.st==='extra'?'<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span><b>Візит поза планом.</b> Показується як порушення, щоб про нього знали, але в загальну статистику (% виконання, план / факт) не входить: буває, що це додатковий візит, погоджений з клієнтом.</span></div>':'')
  +(fact?'<div class="dsec"><ol class="tl">'+steps.map((s,i)=>'<li class="done"><span class="num">'+(i+1)+'</span><div><b>'+s[0]+' · '+tm(s[1])+'</b><span class="m">'+s[2]+'</span></div></li>').join('')+'</ol></div>'
   :'<div class="card">'+(v.st==='skip'?'<b>Причина пропуску</b><p class="m" style="margin:4px 0 0">'+esc(v.reason)+'</p>':v.st==='plan'?'<b>Візит заплановано на '+tm(v.plan)+'</b><p class="m" style="margin:4px 0 0">Мерчендайзер ще не дістався точки.</p>':'<b>Мерчендайзер не відмітився і не вказав причину</b><p class="m" style="margin:4px 0 0">Плановий час '+tm(v.plan)+'. Автоматично позначено як порушення.</p>')+'</div>')
  +(fact?'<div class="dsec"><h4>Контроль візиту</h4><div class="card"><dl class="kv" style="margin:0"><dt>Тип візиту</dt><dd>'+VT[v.vt][1]+'</dd><dt>Черговість</dt><dd>за планом '+(v.op||'—')+', фактично '+v.of+'</dd><dt>Тривалість</dt><dd>'+v.dur+' хв з '+v.pdur+' за планом</dd><dt>Фото на старті</dt><dd'+(v.flags.includes('ptime')?' class="down"':'')+'>'+tm(v.ps)+' · '+dmin(v.ps,v.ci)+' від чек-іну</dd><dt>Фото в кінці</dt><dd>'+tm(v.pe)+'</dd><dt>Відстань від ТТ</dt><dd>на старті '+fmt(v.dist)+' м, у кінці '+fmt(v.dist2)+' м</dd><dt>Дорога</dt><dd>'+(v.road!=null?v.road+' хв від попередньої ТТ':'перша точка дня')+'</dd><dt>Ставка МЧ</dt><dd>'+fmt(FTE[v.m]||1,2)+' · '+perMonth(v.m)+' візитів на місяць</dd></dl></div></div>':'')
@@ -1978,6 +1982,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.id==='p
 });
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.aqc){AQS[d.aqc]=AQS[d.aqc]||{};AQS[d.aqc].c=t.value;return}
  if(d.rkw!==undefined&&t.type==='range'){RK.m[+d.rkw][1]=+t.value;const n=document.querySelector('input[type=number][data-rkw="'+d.rkw+'"]');if(n)n.value=t.value;const sm=$('rksum');if(sm){const tw=sum(RK.m.map(x=>+x[1]||0));sm.textContent=tw+'%';sm.className=tw<100||tw>RK.cap?'down':'up';const hh=$('rksumh');if(hh)hh.textContent=rkSumHint(tw);const sb=document.querySelector('[data-act="rkSave"]');if(sb)sb.disabled=!(tw>=100&&tw<=RK.cap)}return}
+ if(d.shv){const [w,c]=d.shv.split(':');SHORTV[w][c]=+t.value;return}
  if(t.id==='svQ'){S.sv.q=t.value;$('svL').innerHTML=svListBody();return}
  if(t.id==='apQ'){S.ap.q=t.value;$('apT').innerHTML=apTable();return}
  if(t.id==='gq'){const q=t.value.trim().toLowerCase(),d=$('gqd');if(q.length<2){d.classList.remove('on');return}const L=POINTS.filter(p=>ptInScope(p)&&(p.code+' '+p.chain+' '+p.addr+' '+p.city).toLowerCase().includes(q)).slice(0,6);d.innerHTML=L.length?L.map(p=>'<button type="button" data-open="point:'+p.id+'"><b>'+esc(p.chain)+'</b> '+esc(p.addr)+'<span class="m">'+p.code+' · '+esc(p.city)+'</span></button>').join('')+'<span class="m" style="padding:6px 12px;display:block">Enter — усі результати в адресній програмі</span>':'<span class="m" style="padding:10px 12px;display:block">Нічого не знайдено</span>';d.classList.add('on');return}
