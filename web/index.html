@@ -740,8 +740,8 @@ USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20
 {const pr=USERS.find(u=>u.n==='Павло Руденко');pr.fired='2026-11-02';pr.why='За власним бажанням';pr.dev=[];pr.hist.push(['02.11.2026','Сергій Литвин','Звільнено: за власним бажанням. 4 точки передано: Марія Шевчук'])}
 const genPw=()=>'Mch-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));
 /* ============ state ============ */
-const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг',control:'Контроль СВМ',learning:'Навчання'};
-const S={ws:['rd','base'],ctl:{tab:'plan'},ed:{tab:'res',att:{},sent:false,appr:false},rk:{tab:'m',per:'cmonth',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
+const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг',control:'Контроль СВМ',learning:'Навчання',aq:'Аналіз якості',map:'Карта ТТ і маршрутів'};
+const S={mp:{m:''},aq:{tab:'do'},ws:['rd','base'],ctl:{tab:'plan'},ed:{tab:'res',att:{},sent:false,appr:false},rk:{tab:'m',per:'cmonth',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
  page:'dashboard',role:'admin',theme:null,fb:{},name:'',frole:'',out:false,
  f:{per:'week',from:isoOf(13),to:isoOf(0),chain:'',client:'',sv:'',m:'',city:'',br:'',proj:''},
  chart:{m:'visits',g:'day',t:'bar'},
@@ -749,7 +749,7 @@ const S={ws:['rd','base'],ctl:{tab:'plan'},ed:{tab:'res',att:{},sent:false,appr:
  ap:{ws:'rd',tab:'cur',q:'',chain:'',m:'',st:'',wiz:0,file:'',fx:{},addr:'',pf:'',cmp:'new',when:'sync'},
  pf:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',sv:'',m:'',st:'',viol:false,limit:40,tab:'visits',ctl:false,br:'',proj:'',city:''},
  ph:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',client:'',type:'',limit:24,br:'',proj:'',city:'',sel:[]},
- sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on',ts:'week'}};
+ sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open',k:'mgr',sf:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on',ts:'week'}};
 try{const o=JSON.parse(localStorage.getItem('web-proto')||'null');if(o){S.fb=o.fb||{};S.name=o.name||'';S.frole=o.frole||'';S.theme=o.theme||null}}catch(e){}
 const persist=()=>{try{localStorage.setItem('web-proto',JSON.stringify({fb:S.fb,name:S.name,frole:S.frole,theme:S.theme}))}catch(e){}};
 
@@ -777,6 +777,8 @@ const NAV=[
  ['tasks','Завдання','task',()=>can('tk')||can('pf_view')],
  ['rating','Рейтинг','award',()=>can('rk_view')],
  ['control','Контроль СВМ','shield',()=>can('ctl_view')],
+ ['aq','Аналіз якості','check',()=>can('aq_do')||can('aq_view')||can('aq_assign')],
+ ['map','Карта ТТ і маршрутів','ap',()=>can('map_view')||can('geo_ok')],
  ['learning','Навчання','grad',()=>can('ed_view')||can('ed_conf')],
  ['dicts','Довідники','dict',()=>can('dc')||can('ap_view')],
  ['users','Користувачі й ролі','users',()=>can('us')],
@@ -1045,19 +1047,77 @@ function ansModal(x){const v=x.v;
 /* --- рейтинг --- */
 const RK_ALL={
  pf:{n:'Виконання маршруту (план / факт)',u:'%',src:'План / факт',f:(vs)=>{const p=vs.filter(v=>v.st!=='extra'),d=p.filter(v=>v.st==='done');return {v:p.length?d.length/p.length*100:0,why:d.length+' з '+p.length+' візитів за планом виконано',lost:'пропущено візитів: '+(p.length-d.length)}}},
+ aq:{n:'Аналіз якості',u:'%',src:'Аналіз якості',f:(vs)=>{const id=(vs[0]||{}).m||'',h=[...id].reduce((a,c)=>a*17+c.charCodeAt(0)>>>0,3),v=70+h%26;return {v,why:'оцінок «1» '+v+'% від усіх оцінок СВМ',lost:'найчастіше: фото не за вимогами'}}},
  qual:{n:'Якість (сторчек СВМ)',u:'%',src:'Сторчеки СВМ',f:(vs)=>{const id=(vs[0]||{}).m||'',h=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7),n=Math.max(1,Math.round(vs.filter(isFact).length/9)),v=74+h%24;const cat=['частка полиці','POSM','наявність SKU','ціни й цінники'][h%4];return {v,why:n+' сторчеків, середній бал '+v+' зі 100',lost:'найбільше втрат: '+cat}}},
  viol:{n:'Візити без порушень',u:'%',src:'План / факт',f:(vs)=>{const f=vs.filter(isFact),ok=f.filter(v=>!v.flags.length);return {v:f.length?ok.length/f.length*100:0,why:ok.length+' з '+f.length+' візитів без порушень',lost:'візитів з порушеннями: '+(f.length-ok.length)}}},
  ans:{n:'Анкети: цілі виконано',u:'%',src:'Відповіді анкет',f:(vs)=>{const a=vs.flatMap(ansFor).filter(x=>x.ok!==null),ok=a.filter(x=>x.ok);return {v:a.length?ok.length/a.length*100:0,why:ok.length+' з '+a.length+' відповідей досягли цілі',lost:'відповідей нижче цілі: '+(a.length-ok.length)}}},
  photo:{n:'Фото за стандартом',u:'%',src:'Фотозвіти',f:(vs)=>{const f=vs.filter(isFact),ok=f.filter(v=>v.photos>0&&!v.flags.includes('ptime'));const a=vs.flatMap(ansFor).filter(x=>(x.need||0)>x.ph).length;return {v:f.length?Math.max(0,(ok.length-a)/f.length*100):0,why:ok.length+' з '+f.length+' візитів із фото; '+'питань без потрібних фото: '+a,lost:'випадків без фото: '+(f.length-ok.length+a)}}},
  time:{n:'Час у ТТ від норми',u:'%',src:'План / факт',f:(vs)=>{const f=vs.filter(v=>v.dur!=null);const r=avg(f.map(v=>Math.min(1,v.dur/v.pdur)))*100;return {v:r,why:'у середньому '+fmt(avg(f.map(v=>v.dur)))+' хв при нормі '+fmt(avg(f.map(v=>v.pdur)))+' хв',lost:'візитів коротших за 80% норми: '+f.filter(v=>v.dur<v.pdur*.8).length}}},
  oos:{n:'Наявність на полиці (без OOS)',u:'%',src:'Огляд',f:(vs)=>{const o=avg(vs.filter(v=>v.oos!=null).map(v=>v.oos));return {v:100-o*3,why:'OOS у середньому '+fmt(o,1)+'%',lost:'кожен 1% OOS знімає 3% показника'}}},
- chk:{n:'Прийнято СВМ з першого разу',u:'%',src:'Перевірка візитів',f:(vs)=>{const c=vs.filter(v=>v.verdict==='ok'||v.verdict==='ret'),ok=c.filter(v=>v.verdict==='ok');return {v:c.length?ok.length/c.length*100:100,why:ok.length+' з '+c.length+' перевірених візитів прийнято',lost:'повернуто на доопрацювання: '+(c.length-ok.length)}}}};
+ chk:{n:'Задачі СВМ: 👍 з першого разу',u:'%',src:'Задачі від СВМ',f:(vs)=>{const c=vs.filter(v=>v.verdict==='ok'||v.verdict==='ret'),ok=c.filter(v=>v.verdict==='ok');return {v:c.length?ok.length/c.length*100:100,why:ok.length+' з '+c.length+' перевірених візитів прийнято',lost:'повернуто на доопрацювання: '+(c.length-ok.length)}}}};
 let RK={cap:110,m:[['pf',60],['qual',20],['viol',8],['ans',8],['photo',4]],b1:95,b2:85,ver:3,saved:'01.12.2026 · Олена Савчук'};
 const RKB={1:['ok','1 · кращий'],2:['warn','2 · середній'],3:['red','3 · слабкий']};
 function rkFor(vs){const parts=RK.m.map(([k,w])=>{const r=RK_ALL[k].f(vs),sc=Math.max(0,Math.min(100,r.v));return {k,w:+w||0,v:r.v,sc,why:r.why,lost:r.lost,pts:sc*(+w||0)/100,max:+w||0}});const tot=sum(parts.map(x=>x.pts));return {tot,band:tot>=RK.b1?1:tot>=RK.b2?2:3,parts}}
 function rkRows(){const F=S.rk,cur={per:F.per,from:F.from,to:F.to},ppl=scPeople().filter(p=>!F.sv||p.sv===F.sv);
  return ppl.map(p=>{const vs=visitsFor({...cur,m:p.id}),pv=visitsFor({...cur,m:p.id},true);const r=rkFor(vs);return {p,vs,r,prev:pv.length?rkFor(pv).tot:null}}).filter(x=>x.vs.length).sort((a,b)=>b.r.tot-a.r.tot)}
 const bandPill=b=>pill(RKB[b][0],RKB[b][1]);
+/* ===== Задачі від СВМ (замість «Повернути») ===== */
+const STS={new:['warn','Чекає МЧ'],ans:['','МЧ відповів'],like:['ok','👍 Закрито'],dis:['red','👎 Доопрацювати']};
+const ST_TXT=['Фото ПІСЛЯ розмите, перезніміть полицю повністю','Немає промо-цінника на «Морошка 1,5 л»','Блок бренду розірваний, зберіть разом','Шелфтокер відклеївся, закріпіть','Фейсинги нижче цілі, додайте 2'];
+const STASKS=VISITS.filter(v=>v.verdict==='ret').slice(-9).map((v,i)=>{const st=['new','ans','ans','like','dis','like','new','ans','like'][i%9];return {id:i+1,pt:v.p.code,m:v.m,sv:v.sv,t:ST_TXT[i%5],at:dlabel(v.dk)+'.2026',st,ans:st==='new'?null:{t:'Виправлено, фото додано',at:dlabel(Math.max(0,v.dk-2))+'.2026'},dis:st==='dis'?'На фото досі видно порожнє місце зліва':'',hist:[[dlabel(v.dk)+'.2026',svOf(v.sv).n,'Поставив задачу']]}});
+function stDrawer(){const t=STASKS.find(x=>x.id===D.id),p=POINTS.find(x=>x.code===t.pt)||{chain:'',addr:t.pt},ok=can('vr');
+ return dhead('Задача від СВМ · '+t.at,esc(p.chain+', '+p.addr))
+ +'<div class="pills" style="margin-bottom:10px">'+pill(STS[t.st][0],STS[t.st][1])+'</div><div class="card"><b>'+esc(t.t)+'</b><span class="m" style="display:block">'+esc(svOf(t.sv).n)+' → '+esc(person(t.m).n)+' · обовʼязкова: без відповіді з фото МЧ не закриє візит у цій ТТ</span></div>'
+ +(t.ans?'<div class="dsec"><h4>Відповідь МЧ · '+t.ans.at+'</h4><div class="card">'+esc(t.ans.t)+'<div class="photos" style="margin-top:8px">'+photo(t.id+30,false)+photo(t.id+31,false)+'</div></div></div>':'<div class="dsec"><div class="card m">МЧ побачить задачу на наступному візиті в цю ТТ.</div></div>')
+ +(t.dis?'<div class="dsec"><h4>👎 Що доробити</h4><div class="card">'+esc(t.dis)+'</div></div>':'')
+ +(ok&&t.st==='ans'?'<label class="field"><span>Якщо 👎: що не так і що доробити</span><textarea data-d="cmt" placeholder="Обовʼязково для дизлайку">'+esc(D.cmt||'')+'</textarea></label>':'')
+ +'<div class="dfoot">'+(ok&&t.st==='ans'?'<button type="button" class="b" data-act="stDis">👎 Доопрацювати</button><button type="button" class="b pri" data-act="stLike">👍 Закрити задачу</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
+/* ===== Картка МЧ ===== */
+const ROUTE_NO={om:'OB-01',ap:'OB-02',oi:'OB-03',nb:'OB-04',ms:'PD-01',dt:'PD-02',yk:'PD-03'};
+const ROUTE_H={oi:[['01.10.2026','30.11.2026','OB-05','Ірина Коваль'],['01.12.2026','—','OB-03','Ірина Коваль']],yk:[['15.04.2026','14.11.2026','PD-04','Сергій Литвин'],['15.11.2026','—','PD-03','Сергій Литвин']]};
+function mcCard(pid){const pp=person(pid),u=USERS.find(x=>x.n===pp.n)||{},cur=visitsFor({per:'cmonth',m:pid}),prv=visitsFor({per:'cmonth',m:pid},true),k1=kpis(cur),k0=kpis(prv),rh=ROUTE_H[pid]||[[(u.hire||'2025-01-01').split('-').reverse().join('.'),'—',ROUTE_NO[pid],svOf(pp.sv).n]],r=rkFor(cur);
+ return '<div class="card"><dl class="kv" style="margin:0"><dt>Проєкт</dt><dd>'+wsN(prjOf(pid))+'</dd><dt>Супервайзер</dt><dd>'+esc(svOf(pp.sv).n)+' · команда '+svOf(pp.sv).team+'</dd><dt>Почав працювати</dt><dd>'+(u.hire||'').split('-').reverse().join('.')+'</dd><dt>Маршрут зараз</dt><dd><b>'+ROUTE_NO[pid]+'</b> · '+POINTS.filter(p=>p.m===pid).length+' ТТ</dd><dt>Ставка</dt><dd>'+fmt(FTE[pid]||1,2)+'</dd><dt>Рейтинг за грудень</dt><dd>'+fmt(r.tot,1)+' · '+bandPill(r.band)+'</dd></dl></div>'
+ +'<div class="dsec"><h4>План / факт особисто</h4><div class="tw"><table><thead><tr><th>Місяць</th><th>План</th><th>Факт</th><th>Виконання</th><th>Пропуски</th></tr></thead><tbody>'+[['Грудень (до 20-го)',k1,cur],['Листопад',k0,prv]].map(([n,k,vs])=>'<tr><td>'+n+'</td><td class="tnum">'+k.plan+'</td><td class="tnum">'+k.fact+'</td><td class="tnum"><b>'+fmt(k.pct,1)+'%</b></td><td class="tnum">'+vs.filter(v=>v.st==='miss'||v.st==='skip').length+'</td></tr>').join('')+'</tbody></table></div><p class="m" style="margin:6px 0 0">Рахується лише по цьому МЧ: після зміни маршруту план бере новий маршрут.</p></div>'
+ +'<div class="dsec"><h4>Історія маршрутів</h4><div class="tw"><table><thead><tr><th>З</th><th>По</th><th>Маршрут</th><th>СВМ</th></tr></thead><tbody>'+rh.map(x=>'<tr><td class="tnum">'+x[0]+'</td><td class="tnum">'+x[1]+'</td><td><b>'+x[2]+'</b></td><td>'+esc(x[3])+'</td></tr>').join('')+'</tbody></table></div></div>'}
+/* ===== Карта ТТ і маршрутів ===== */
+const RCOL=['#2563eb','#db2777','#16a34a','#ea580c','#7c3aed','#0891b2','#ca8a04'];
+let GEOREQ=[{id:1,pt:'TT-0109',m:'oi',dist:420,at:'19.12.2026',st:'new',why:'Магазин переїхав у сусідню будівлю'},{id:2,pt:'TT-0122',m:'dt',dist:310,at:'18.12.2026',st:'checked',why:'Вхід з іншої вулиці, точка стоїть на дворі'},{id:3,pt:'TT-0126',m:'yk',dist:650,at:'12.12.2026',st:'ok',why:'Координати вели на сусіднє село'}];
+const GRS={new:['warn','Чекає перевірки СВМ'],checked:['','Перевірено СВМ, чекає затвердження'],ok:['ok','Затверджено, порушення знято'],rej:['out','Відхилено']};
+P.map=()=>{const F=S.mp,pts=POINTS.filter(p=>ptInScope(p)),ms=[...new Set(pts.map(p=>p.m))],la=pts.map(p=>+p.lat),lo=pts.map(p=>+p.lng),x0=Math.min(...lo),x1=Math.max(...lo),y0=Math.min(...la),y1=Math.max(...la);
+ const X=p=>30+(+p.lng-x0)/((x1-x0)||1)*840,Y=p=>500-(+p.lat-y0)/((y1-y0)||1)*460,col=m=>RCOL[PEOPLE.findIndex(x=>x.id===m)%RCOL.length];
+ const on=m=>!F.m||F.m===m;
+ let svg='<svg viewBox="0 0 900 530" style="width:100%;height:auto;background:var(--chip);border-radius:14px">'+[90,190,290,390,490].map(y=>'<path d="M0 '+y+'H900" stroke="var(--card)" stroke-width="6"/>').join('')+[150,330,520,700].map(x=>'<path d="M'+x+' 0V530" stroke="var(--card)" stroke-width="6"/>').join('');
+ ms.filter(on).forEach(m=>{const L0=pts.filter(p=>p.m===m),L=[L0.sort((a,b)=>X(a)-X(b))[0]];while(L.length<L0.length){const c=L[L.length-1];L.push(L0.filter(p=>!L.includes(p)).sort((a,b)=>Math.hypot(X(a)-X(c),Y(a)-Y(c))-Math.hypot(X(b)-X(c),Y(b)-Y(c)))[0])}svg+='<polyline fill="none" stroke="'+col(m)+'" stroke-width="3" stroke-dasharray="6 5" opacity=".8" points="'+L.map(p=>X(p).toFixed(0)+','+Y(p).toFixed(0)).join(' ')+'"/>';L.forEach((p,i)=>{const rq=GEOREQ.find(g=>g.pt===p.code&&g.st!=='ok');svg+='<g data-open="point:'+p.id+'" style="cursor:pointer"><circle cx="'+X(p).toFixed(0)+'" cy="'+Y(p).toFixed(0)+'" r="13" fill="'+col(m)+'" stroke="'+(rq?'var(--down)':'#fff')+'" stroke-width="'+(rq?4:2)+'"/><text x="'+X(p).toFixed(0)+'" y="'+(Y(p)+4).toFixed(0)+'" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">'+(i+1)+'</text></g>'})});
+ svg+='</svg>';
+ return hdr('Усі ТТ на карті. Кожен маршрут свого кольору, цифра — черговість у маршруті. Червона обводка — є запит на нові координати.','')
+ +'<div class="fbar"><button type="button" class="b'+(F.m?'':' pri')+'" data-set="mp.m:">Усі маршрути</button>'+ms.map(m=>'<button type="button" class="b'+(F.m===m?' pri':'')+'" data-set="mp.m:'+(F.m===m?'':m)+'"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:'+col(m)+';margin-right:6px"></span>'+ROUTE_NO[m]+' · '+esc(short(person(m).n))+'</button>').join('')+'</div>'
+ +'<section class="card">'+svg+'<p class="m" style="margin:8px 0 0">У демо координати вигадані. Реальні координати ТТ додамо з файлу замовника; без них не працюють ні карта, ні геозона.</p></section>'
+ +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Запити на нові координати</b><span class="m grow">МЧ пропонує, СВМ перевіряє, менеджер або адміністратор затверджує</span></div><div class="tw"><table><thead><tr><th>Дата</th><th>ТТ</th><th>МЧ</th><th>Відстань від старих</th><th>Пояснення МЧ</th><th>Статус</th><th></th></tr></thead><tbody>'
+ +GEOREQ.filter(g=>{const p=POINTS.find(x=>x.code===g.pt);return p&&ptInScope(p)}).map(g=>{const p=POINTS.find(x=>x.code===g.pt);return '<tr><td class="tnum">'+g.at+'</td><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+'</span></td><td>'+esc(short(person(g.m).n))+'</td><td class="tnum">'+g.dist+' м</td><td class="wrap m">'+esc(g.why)+'</td><td>'+pill(GRS[g.st][0],GRS[g.st][1])+'</td><td>'+(g.st==='new'&&can('geo_check')?'<button type="button" class="b" data-act="geoChk" data-id="'+g.id+'">Перевірено</button>':'')+(g.st==='checked'&&can('geo_ok')?'<button type="button" class="b" data-act="geoRej" data-id="'+g.id+'">Відхилити</button> <button type="button" class="b pri" data-act="geoOk" data-id="'+g.id+'">Затвердити</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div></section>'};
+/* ===== Аналіз якості ===== */
+const AQC=[['ans','Є відповідь'],['match','Відповідь відповідає фото'],['photo','Фото за вимогами']];
+let AQAS=[{id:1,sv:'ik',by:'Олена Савчук',n:6,to:'31.12.2026',prj:'rd',blind:true,done:2}];
+const AQS={};
+function aqItems(){const ppl=PEOPLE.filter(p=>wsOn(SV_PRJ[p.sv])),out=[];ppl.forEach((pp,j)=>{const v=VISITS.filter(x=>x.m===pp.id&&isFact(x)&&x.dk<=19).find((x,i)=>i===j*3+2);if(!v)return;ansFor(v).filter(a=>a.ok!==null).slice(0,2).forEach((a,k)=>out.push({id:v.id+'-'+k,v,a,m:pp.id}))});return out.sort((a,b)=>(a.v.seed%97)-(b.v.seed%97))}
+P.aq=()=>{const t=S.aq.tab,blind=wsVis().every(w=>w.blind),my=AQAS.filter(a=>role().scope!=='team'||a.sv===MY.team);
+ const tbs=[['do','Перевірка'],...(can('aq_assign')?[['as','Призначення']]:[]),['res','Результати'],['cov','Охоплення ТТ']];const tt=tbs.some(x=>x[0]===t)?t:'do';
+ let h=hdr('СВМ оцінює відповіді й фото МЧ по задачах ТТ: 3 оцінки 0 або 1 і коментар. Ціль не досягнута, але відповідь чесна й фото добре — оцінку не знижуємо.',tt==='res'?B('Вивантажити з посиланнями на фото','aq_view',{act:'aqCsv',icon:'download'}):'')+tabs('aq.tab',tbs,tt);
+ if(tt==='do'){const it=aqItems(),done=it.filter(x=>AQS[x.id]&&AQC.every(c=>AQS[x.id][c[0]]!==undefined)).length;
+  h+=(my.length?'<div class="note" style="margin-bottom:12px">'+ic(I.shield,18)+'<span><b>Обовʼязкова задача:</b> тайна перевірка '+my[0].n+' ТТ до '+my[0].to+' · призначила '+esc(my[0].by)+'. Відповіді МЧ усього проєкту '+wsN(my[0].prj)+' перемішані, імена, адреси й мережі приховані до кінця перевірки.</span></div>':'')
+   +'<div class="sums"><div class="sum"><b>'+done+' з '+it.length+'</b><span>Оцінено відповідей</span></div><div class="sum"><b>'+(blind?'Тайна':'Відкрита')+'</b><span>Режим перевірки</span></div><div class="sum"><b>мін. 1 ТТ</b><span>на кожного МЧ за місяць, без повторів</span></div></div>'
+   +it.map(x=>{const sc=AQS[x.id]||{};return '<section class="card" style="margin-top:10px"><div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><div class="photos" style="margin:0;flex:none;width:200px;grid-template-columns:1fr">'+photo(x.v.seed,false)+'</div><div class="grow" style="min-width:260px"><span class="m">'+(blind?'Відповідь № '+x.id.split('-')[0].slice(-3)+' · мережа і МЧ приховані':esc(x.v.chain+', '+x.v.p.addr)+' · '+esc(person(x.m).n))+'</span><div style="margin:4px 0"><b>'+esc(x.a.q.t)+'</b></div><div>Ціль: <b>'+esc(x.a.exp||'—')+'</b> · відповідь МЧ: <b>'+esc(x.a.fact)+'</b>'+(x.a.cm?' · «'+esc(x.a.cm)+'»':'')+'</div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">'+AQC.map(([k,n])=>'<span class="seg" role="group"><span class="m" style="padding:0 8px;align-self:center">'+n+'</span>'+[1,0].map(v=>'<button type="button" class="'+(sc[k]===v?'on':'')+'" data-aq="'+x.id+':'+k+':'+v+'"'+(can('aq_do')?'':' disabled')+'>'+v+'</button>').join('')+'</span>').join('')+'</div><input class="inp" style="margin-top:8px;width:100%" placeholder="Коментар до оцінки (необовʼязково)" data-aqc="'+x.id+'" value="'+esc(sc.c||'')+'"'+(can('aq_do')?'':' disabled')+'></div></div></section>'}).join('');return h}
+ if(tt==='as')return h+'<section class="card"><div class="ptitle"><b>Призначити тайну перевірку</b><span class="m grow">обовʼязкова задача для СВМ на сайті; оцінює відповіді будь-якого МЧ проєкту, не лише своєї команди</span></div><div class="row" style="gap:12px;flex-wrap:wrap"><label class="field" style="margin:0"><span>Супервайзер</span><select class="sel" id="aqsv">'+SVSv().map(x=>'<option value="'+x.id+'">'+esc(x.n)+'</option>').join('')+'</select></label><label class="field" style="margin:0"><span>Скільки ТТ</span><input class="inp" id="aqn" type="number" value="6" style="width:100px"></label><label class="field" style="margin:0"><span>До дати</span><input class="inp" id="aqto" type="date" value="2026-12-31"></label><button type="button" class="b pri" data-act="aqAssign" style="align-self:flex-end">Призначити</button></div></section>'
+  +'<section class="card" style="margin-top:12px"><div class="tw"><table><thead><tr><th>Супервайзер</th><th>Проєкт</th><th>ТТ</th><th>Виконано</th><th>До</th><th>Призначив</th></tr></thead><tbody>'+AQAS.map(a=>'<tr><td><b>'+esc(svOf(a.sv).n)+'</b></td><td>'+wsN(a.prj)+'</td><td class="tnum">'+a.n+'</td><td class="tnum">'+a.done+'</td><td class="tnum">'+a.to+'</td><td>'+esc(a.by)+'</td></tr>').join('')+'</tbody></table></div></section>';
+ if(tt==='res'){const R=scPeople().map((pp,i)=>{const n=6+i%4,ok=Math.round(n*3*(.72+((i*13)%20)/100));return {pp,n,ok,all:n*3}});
+  return h+'<section class="card"><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>Команда</th><th>Перевірено ТТ</th><th>Оцінок</th><th>Сума</th><th>Якість</th></tr></thead><tbody>'+R.map(r=>'<tr><td><b>'+esc(r.pp.n)+'</b></td><td>'+svOf(r.pp.sv).team+'</td><td class="tnum">'+r.n+'</td><td class="tnum">'+r.all+'</td><td class="tnum">'+r.ok+'</td><td class="tnum"><b>'+fmt(r.ok/r.all*100,0)+'%</b></td></tr>').join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Якість = сума оцінок / кількість оцінок. Свод по МЧ, СВМ і вище.</p></section>'}
+ return h+'<section class="card"><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>ТТ у зоні</th><th>Перевірено</th><th>Повне коло</th></tr></thead><tbody>'+scPeople().map((pp,i)=>{const n=POINTS.filter(p=>p.m===pp.id).length,d=1+i%3;return '<tr><td><b>'+esc(pp.n)+'</b></td><td class="tnum">'+n+'</td><td class="tnum">'+d+'</td><td>через '+Math.max(0,n-d)+' міс. при 1 ТТ на місяць</td></tr>'}).join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Система дає СВМ випадкові ТТ без повторів, доки не перевірені всі ТТ зони. СВМ або менеджер може додати ТТ вручну.</p></section>'};
+const tkTabs=()=>can('st_view')?tabs('tk.k',[['mgr','Завдання менеджера'],['sv','Задачі від СВМ на виправлення · '+STASKS.filter(t=>t.st!=='like'&&POINTS.some(p=>p.code===t.pt&&ptInScope(p))).length]],S.tk.k):'';
+function stPage(){const L0=STASKS.filter(t=>POINTS.some(p=>p.code===t.pt&&ptInScope(p))),f=S.tk.sf,L=L0.filter(t=>f==='all'||(f==='open'?t.st!=='like':t.st===f));
+ return hdr('Замість «Повернути візит»: СВМ ставить задачу на ТТ, МЧ виправляє на наступному візиті й відповідає з фото, СВМ ставить 👍 або 👎. Візит лишається виконаним.','')+tkTabs()
+ +'<div class="fbar">'+seg('tk.sf',[['open','Відкриті · '+L0.filter(t=>t.st!=='like').length],['ans','Чекають 👍/👎 · '+L0.filter(t=>t.st==='ans').length],['like','Закриті'],['all','Усі']],f)+'</div>'
+ +'<section class="card"><div class="tw"><table><thead><tr><th>Задача</th><th>ТТ</th><th>МЧ</th><th>СВМ</th><th>Поставлено</th><th>Статус</th></tr></thead><tbody>'
+ +(L.length?L.map(t=>{const p=POINTS.find(x=>x.code===t.pt);return '<tr tabindex="0" data-open="stask:'+t.id+'"><td class="wrap"><b>'+esc(t.t)+'</b></td><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+'</span></td><td>'+esc(short(person(t.m).n))+'</td><td>'+esc(short(svOf(t.sv).n))+'</td><td class="tnum">'+t.at+'</td><td>'+pill(STS[t.st][0],STS[t.st][1])+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Немає задач</td></tr>')+'</tbody></table></div></section>'}
 /* ===== Контроль СВМ ===== */
 const SC_CAT=[['share','Частка полиці',35,40],['oos','Наявність SKU',20,100],['posm','POSM (В-І-С-А)',15,null],['price','Ціни й цінники',15,null],['plan','Планограма',15,null]];
 const PN_DONE={om:2,ap:1,oi:3,nb:2,ms:1,dt:2,yk:3},PN_NORM={1:1,2:2,3:4};
@@ -1366,9 +1426,9 @@ function surveyAnswers(o){if(!o.resp)return '<div class="card empty">Відпо�
  +(byCh?'<section class="card" style="margin-top:12px"><div class="ptitle"><b>По мережах</b></div><div class="tw"><table><thead><tr><th>Мережа</th><th>Візитів</th><th>Анкет заповнено</th><th>OOS</th>'+(g?'<th>'+esc(g.t)+'</th>':'')+'</tr></thead><tbody>'+byCh+'</tbody></table></div></section>':'')}
 
 /* --- завдання --- */
-P.tasks=()=>{const f=S.tk.f;const sc=TASKS.filter(t=>{const p=POINTS.find(x=>x.code===t.pt);return !p||ptInScope(p)});
+P.tasks=()=>{if(S.tk.k==='sv')return stPage();const f=S.tk.f;const sc=TASKS.filter(t=>{const p=POINTS.find(x=>x.code===t.pt);return !p||ptInScope(p)});
  const L=sc.filter(t=>f==='all'||taskState(t)===f);const cnt=k=>sc.filter(t=>taskState(t)===k).length;
- return hdr('Завдання для мерчендайзерів у конкретних точках. Мерчендайзер бачить їх у додатку під час візиту.',B('Нове завдання','tk',{pri:1,act:'newTask',icon:'plus'}))
+ return hdr('Завдання для мерчендайзерів у конкретних точках. Мерчендайзер бачить їх у додатку під час візиту.',B('Нове завдання','tk',{pri:1,act:'newTask',icon:'plus'}))+tkTabs()
  +'<div class="fbar">'+seg('tk.f',[['open','Відкриті · '+cnt('open')],['late','Прострочені · '+cnt('late')],['done','Виконані · '+cnt('done')],['all','Усі']],f)+'</div>'
  +'<section class="card"><div class="tw"><table><thead><tr><th>Завдання</th><th>Торгова точка</th><th>Виконавець</th><th>Дедлайн</th><th>Пріоритет</th><th>Статус</th><th>Автор</th></tr></thead><tbody>'
  +(L.length?L.map(t=>{const p=POINTS.find(x=>x.code===t.pt)||{chain:'',addr:t.pt};const s=taskState(t);return '<tr tabindex="0" data-open="task:'+t.id+'"><td class="wrap"><b>'+esc(t.t)+'</b>'+(t.ph?'<span class="m">потрібне фото</span>':'')+'</td><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+'</span></td><td>'+esc(person(t.m).n)+'</td><td class="tnum">'+dlabel(dkOf(t.dl))+'</td><td>'+(t.pr==='Високий'?pill('red',t.pr):pill('',t.pr))+'</td><td>'+pill(TST[s][0],TST[s][1])+'</td><td>'+esc(t.by)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Тут порожньо</td></tr>')
@@ -1431,6 +1491,23 @@ const fSel=(l,k,opts,dis)=>'<label class="field"><span>'+l+'</span><select data-
 const fChips=(l,k,opts,multi,dis)=>'<div class="field"><span>'+l+'</span><div class="chips">'+opts.map(o=>{const on=multi?D[k].includes(o[0]):D[k]===o[0];return '<button type="button" data-dc="'+k+':'+o[0]+':'+(multi?1:0)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(dis?' disabled':'')+'>'+esc(o[1])+'</button>'}).join('')+'</div></div>';
 
 const dtabs=opts=>'<div class="tabs" role="tablist" style="margin-top:-4px">'+opts.map(o=>'<button type="button" role="tab" data-dtab="'+o[0]+'" class="'+((D.tab||opts[0][0])===o[0]?'on':'')+'" aria-selected="'+((D.tab||opts[0][0])===o[0])+'">'+o[1]+'</button>').join('')+'</div>';
+function visitDrawer(){const v=VISITS.find(x=>x.id===D.id);const p=v.p;const fact=isFact(v);
+ const hasPh=fact,ans=fact?[['Планограма',v.seed%5?'Так':'Ні · немає місця на полиці'],['OOS',v.oos>8?'2 SKU · немає на складі':v.oos>3?'1 SKU · не виставлено':'Усе в наявності'],['Фейсинги «Морошка 0,5 л»',(4+v.seed%3)+' з цілі 6'],['Ціна «Морошка 1,5 л»',fmt(28+v.seed%4+0.9,2)+' грн'],['Промо-цінник',v.seed%4===0?'Є':'Немає']]:[];
+ const t=v.ci,dd=v.dur||0;
+ const steps=fact?[['Чек-ін',t,(v.flags.includes('geo')?'поза геозоною, ':'у геозоні, ')+fmt(v.dist)+' м'],['Фото ДО',t+2,'3 фото'],['Анкета',t+Math.round(dd*.35),'5 відповідей'],['Фото ПІСЛЯ',t+Math.max(3,dd-3),'2 фото'],['Чек-аут',v.co,dd+' хв у точці']]:[];
+ 
+ return dhead(dfull(v.dk)+(showPeople()?' · '+esc(person(v.m).n):''),v.chain+', '+esc(p.addr))
+ +'<div class="pills" style="margin-bottom:12px">'+pill(VST[v.st][0],VST[v.st][1])+v.flags.map(f=>pill('red',FLAG[f])).join('')+'</div>'
+ +(fact?'<div class="dsec"><ol class="tl">'+steps.map((s,i)=>'<li class="done"><span class="num">'+(i+1)+'</span><div><b>'+s[0]+' · '+tm(s[1])+'</b><span class="m">'+s[2]+'</span></div></li>').join('')+'</ol></div>'
+  :'<div class="card">'+(v.st==='skip'?'<b>Причина пропуску</b><p class="m" style="margin:4px 0 0">'+esc(v.reason)+'</p>':v.st==='plan'?'<b>Візит заплановано на '+tm(v.plan)+'</b><p class="m" style="margin:4px 0 0">Мерчендайзер ще не дістався точки.</p>':'<b>Мерчендайзер не відмітився і не вказав причину</b><p class="m" style="margin:4px 0 0">Плановий час '+tm(v.plan)+'. Автоматично позначено як порушення.</p>')+'</div>')
+ +(fact?'<div class="dsec"><h4>Контроль візиту</h4><div class="card"><dl class="kv" style="margin:0"><dt>Тип візиту</dt><dd>'+VT[v.vt][1]+'</dd><dt>Черговість</dt><dd>за планом '+(v.op||'—')+', фактично '+v.of+'</dd><dt>Тривалість</dt><dd>'+v.dur+' хв з '+v.pdur+' за планом</dd><dt>Фото на старті</dt><dd'+(v.flags.includes('ptime')?' class="down"':'')+'>'+tm(v.ps)+' · '+dmin(v.ps,v.ci)+' від чек-іну</dd><dt>Фото в кінці</dt><dd>'+tm(v.pe)+'</dd><dt>Відстань від ТТ</dt><dd>на старті '+fmt(v.dist)+' м, у кінці '+fmt(v.dist2)+' м</dd><dt>Дорога</dt><dd>'+(v.road!=null?v.road+' хв від попередньої ТТ':'перша точка дня')+'</dd><dt>Ставка МЧ</dt><dd>'+fmt(FTE[v.m]||1,2)+' · '+perMonth(v.m)+' візитів на місяць</dd></dl></div></div>':'')
+ +'<div class="dsec"><h4>Геолокація</h4>'+mapSVG(v)+'</div>'
+ +(hasPh?'<div class="dsec"><h4>Фото ДО</h4><div class="photos">'+[0,1,2].map(i=>photo(v.seed+i,true,capOf(v,2))).join('')+'</div></div><div class="dsec"><h4>Фото ПІСЛЯ</h4><div class="photos">'+[0,1].map(i=>photo(v.seed+i+3,false,capOf(v,dd-3))).join('')+'</div></div>'
+  +(()=>{const AR=ansFor(v).filter(x=>role().scope!=='brands'||x.o.client===MY.brand);if(!AR.length)return '<div class="dsec"><h4>Анкета · Стандарт «Морошка»</h4><div class="card"><dl class="kv" style="margin:0">'+ans.map(a=>'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>').join('')+'</dl></div></div>';
+   return [...new Set(AR.map(x=>x.o))].map(o=>'<div class="dsec"><h4>Анкета · '+esc(o.n)+'</h4><div class="card"><dl class="kv" style="margin:0">'+AR.filter(x=>x.o===o).map(x=>'<dt>'+esc(x.q.t)+'</dt><dd>'+esc(x.fact)+(x.ok===false?' '+pill('red','ціль '+esc(x.exp)):'')+(x.cm?'<span class="m" style="display:block">'+esc(x.cm)+'</span>':'')+'</dd>').join('')+'</dl></div></div>').join('')})():'')
+ +(fact&&can('st_view')?'<div class="dsec"><h4>Задачі від СВМ на цю ТТ</h4>'+(()=>{const L=STASKS.filter(t=>t.pt===v.p.code);return (L.length?L.map(t=>'<button type="button" class="card row" data-open="stask:'+t.id+'" style="width:100%;text-align:left;margin-top:6px"><span class="grow"><b>'+esc(t.t)+'</b><span class="m" style="display:block">'+t.at+' · '+esc(svOf(t.sv).n)+'</span></span>'+pill(STS[t.st][0],STS[t.st][1])+'</button>').join(''):'<div class="card m">Задач немає. Візит зараховано, перевіряти й приймати його не потрібно.</div>')})()
+  +(can('vr')?'<label class="field"><span>Нова задача на ТТ: що виправити</span><textarea data-d="cmt" placeholder="Наприклад: фото ПІСЛЯ розмите, перезніміть полицю повністю">'+esc(D.cmt)+'</textarea></label>':'')+'</div>':'')
+ +'<div class="dfoot">'+(fact&&can('vr')?'<button type="button" class="b pri" data-act="stNew">Поставити задачу на ТТ</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
 function pointDrawer(){const ed=can('ap_edit'),as=can('rt_assign')&&ed,isNew=!D.id,tab=D.tab||'data';
  const fake={dist:null,seed:D.code?hash(D.code):1,flags:[]};
  let h=dhead(isNew?'Нова торгова точка':D.code+' · '+D.chain,isNew?'Додати точку':esc(D.addr))+(isNew?'':dtabs([['data','Дані'],['hist','Історія і візити']]));
@@ -1454,7 +1531,8 @@ function pointDrawer(){const ed=can('ap_edit'),as=can('rt_assign')&&ed,isNew=!D.
  +'<div class="dfoot">'+(ed?'<button type="button" class="b" data-act="closeDr">Скасувати</button><button type="button" class="b pri" data-act="savePoint">'+(isNew?'Додати точку':'Зберегти зміни')+'</button>':'<button type="button" class="b" data-act="closeDr">Закрити</button>')+'</div>'}
 
 function userDrawer(){const isNew=!D.id,tab=isNew?'prof':(D.tab||'prof'),emp=D.r==='merch'||D.r==='sv',fired=!!D.fired;
- let h=dhead(isNew?'Новий користувач':(fired?'Звільнений · ':'')+roleById(D.r).n,isNew?'Додати людину':esc(D.n))+(isNew?'':dtabs([['prof','Профіль'],['sec','Вхід і безпека'],['hist','Історія']]));
+ let h=dhead(isNew?'Новий користувач':(fired?'Звільнений · ':'')+roleById(D.r).n,isNew?'Додати людину':esc(D.n))+(isNew?'':dtabs([['prof','Профіль'],...(D.r==='merch'&&PEOPLE.some(p=>p.n===D.n)?[['card','Картка МЧ']]:[]),['sec','Вхід і безпека'],['hist','Історія']]));
+ if(tab==='card')return h+mcCard(PEOPLE.find(p=>p.n===D.n).id)+'<div class="dfoot"><button type="button" class="b" data-act="closeDr">Закрити</button></div>';
  if(tab==='hist')return h+'<div class="card">'+[...(D.hist||[])].reverse().map(x=>'<div class="row" style="padding:8px 0;border-top:1px solid var(--line);align-items:flex-start"><span class="m" style="width:84px;flex:none">'+x[0]+'</span><span class="grow"><b style="font-size:14px">'+esc(x[2])+'</b><span class="m" style="display:block">'+esc(x[1])+'</span></span></div>').join('')+'</div><div class="dfoot"><button type="button" class="b" data-act="closeDr">Закрити</button></div>';
  if(tab==='sec'){const site=roleById(D.r).site!=='none';
   return h+'<div class="card"><dl class="kv" style="margin:0"><dt>Логін</dt><dd><b>'+esc(D.e.replace('тел. ',''))+'</b></dd><dt>Вхід</dt><dd>'+(site?'сайт і додаток':'лише додаток')+'</dd><dt>Стан</dt><dd>'+(fired?pill('out','Доступ закрито'):D.lock?pill('red','Заблоковано після 3 спроб'):D.on?pill('green','Активний'):pill('','Вимкнено'))+'</dd></dl>'
@@ -1565,6 +1643,14 @@ function closeMenu(){$('side').classList.remove('on');if(!drawFn)$('dim').classL
 /* ============ actions ============ */
 const pointDraft=p=>({...p,tab:'data',clients:[...p.clients],dd:p.days.map((x,i)=>x?String(i):null).filter(x=>x!==null)});
 const ACT={
+ stNew(){const v=VISITS.find(x=>x.id===D.id);const tx=String(D.cmt||'').trim();if(!tx){toast('Напишіть, що виправити');const ta=$('drawer').querySelector('textarea');if(ta)ta.focus();return}STASKS.unshift({id:STASKS.length+100,pt:v.p.code,m:v.m,sv:v.sv,t:tx,at:dlabel(0)+'.2026',st:'new',ans:null,dis:'',hist:[]});D.cmt='';redraw();render();toast('Задачу поставлено. МЧ побачить її на наступному візиті в цю ТТ')},
+ stLike(){const t=STASKS.find(x=>x.id===D.id);t.st='like';redraw();render();toast('👍 Задачу закрито, у МЧ вона більше не висвічується')},
+ stDis(){const t=STASKS.find(x=>x.id===D.id);const tx=String(D.cmt||'').trim();if(!tx){toast('Напишіть, що не так і що доробити');return}t.st='dis';t.dis=tx;D.cmt='';redraw();render();toast('👎 Задача лишається у МЧ з вашим коментарем')},
+ geoChk(t,d){GEOREQ.find(g=>g.id===+d.id).st='checked';render();toast('Позначено як перевірене. Затвердить менеджер або адміністратор')},
+ geoOk(t,d){GEOREQ.find(g=>g.id===+d.id).st='ok';render();toast('Координати затверджено, порушення з візиту знято')},
+ geoRej(t,d){GEOREQ.find(g=>g.id===+d.id).st='rej';render();toast('Запит відхилено')},
+ aqAssign(){const sv=$('aqsv').value;AQAS.unshift({id:AQAS.length+1,sv,by:role().who||role().n,n:+$('aqn').value||6,to:$('aqto').value.split('-').reverse().join('.'),prj:SV_PRJ[sv],blind:true,done:0});render();toast('Обовʼязкову тайну перевірку призначено: '+svOf(sv).n)},
+ aqCsv(){job('Аналіз якості','Аналіз_якості.csv','Оцінки по задачах із посиланнями на фото, свод по МЧ',()=>[['Дата','Код ТТ','Мережа','Мерчендайзер','Питання','Ціль','Відповідь','Є відповідь','Відповідає фото','Фото за вимогами','Посилання на фото']].concat(aqItems().map(x=>{const sc=AQS[x.id]||{};return [dlabel(x.v.dk)+'.2026',x.v.p.code,x.v.chain,person(x.m).n,x.a.q.t,x.a.exp,x.a.fact,sc.ans??'',sc.match??'',sc.photo??'',location.origin+location.pathname+'#photos?v='+x.v.id]})))},
  edDemo(){toast('У прототипі це лише кнопка: форма зʼявиться в робочій версії')},
  attSend(){S.ed.sent=true;render();toast('Список подано, тренер отримав сповіщення')},
  attOk(){S.ed.appr=true;render();toast('Список на атестацію затверджено')},
@@ -1732,11 +1818,12 @@ document.addEventListener('click',e=>{
  if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
  if(d.rkm){D={id:d.rkm};openDrawer(rkDrawer);return}
+ if(d.aq){const [id,k,v]=d.aq.split(':');AQS[id]=AQS[id]||{};AQS[id][k]=+v;render();return}
  if(d.scd!==undefined){D={i:+d.scd};openDrawer(scDrawer);return}
  if(d.att){S.ed.att[d.att]=!S.ed.att[d.att];render();return}
  if(d.rksv){S.rk.sv=d.rksv;S.rk.tab='m';render();return}
  if(d.rkdel!==undefined){RK.m.splice(+d.rkdel,1);render();return}
- if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();if(RK_ALL[k].src==='Сторчеки СВМ'){S.ctl.tab='sc';go('control');return}const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
+ if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();if(RK_ALL[k].src==='Сторчеки СВМ'){S.ctl.tab='sc';go('control');return}if(RK_ALL[k].src==='Задачі від СВМ'){S.tk.k='sv';go('tasks');return}if(RK_ALL[k].src==='Аналіз якості'){S.aq.tab='res';go('aq');return}const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
  if(d.dtab){D.tab=d.dtab;redraw();return}
  if(d.devout!==undefined){D.dev.splice(+d.devout,1);const u=USERS.find(x=>x.id===D.id);u.dev=[...D.dev];redraw();toast('Сесію завершено');return}
  if(d.clr){const [ns,k]=d.clr.split('.');S[ns][k]='';if(k==='sv')S[ns].m='';if('limit' in S[ns])S[ns].limit=({pf:40,an:50})[ns]||24;if(ns==='ph')S.ph.sel=[];render();return}
@@ -1744,6 +1831,7 @@ document.addEventListener('click',e=>{
  if(d.pfm){S.pf.m=d.pfm;S.pf.tab='visits';S.moreF.pf=false;render();toast('Візити: '+person(d.pfm).n);return}
  if(d.open){const [k,id]=d.open.split(':');
   if(k==='visit'){D={id:+id,cmt:''};openDrawer(visitDrawer)}
+  if(k==='stask'){D={id:+id,cmt:''};openDrawer(stDrawer)}
   if(k==='point'){D=pointDraft(POINTS.find(p=>p.id===+id));openDrawer(pointDrawer)}
   if(k==='task'){D={id:+id};openDrawer(taskDrawer)}
   if(k==='user'){const u=USERS.find(u=>u.id===+id);D={...u,dev:[...(u.dev||[])],hist:[...(u.hist||[])],tab:'prof'};openDrawer(userDrawer)}
@@ -1812,7 +1900,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  }
  if(d.rset){const [k,rid]=d.rset.split(':');roleById(rid)[k]=t.value;render();toast('Збережено для ролі «'+roleById(rid).n+'»');return}
 });
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.aqc){AQS[d.aqc]=AQS[d.aqc]||{};AQS[d.aqc].c=t.value;return}
  if(d.rkw!==undefined&&t.type==='range'){RK.m[+d.rkw][1]=+t.value;const n=document.querySelector('input[type=number][data-rkw="'+d.rkw+'"]');if(n)n.value=t.value;const sm=$('rksum');if(sm){const tw=sum(RK.m.map(x=>+x[1]||0));sm.textContent=tw+'%';sm.className=tw<100||tw>RK.cap?'down':'up';const hh=$('rksumh');if(hh)hh.textContent=rkSumHint(tw);const sb=document.querySelector('[data-act="rkSave"]');if(sb)sb.disabled=!(tw>=100&&tw<=RK.cap)}return}
  if(t.id==='apQ'){S.ap.q=t.value;$('apT').innerHTML=apTable();return}
  if(t.id==='wzAddr'){S.ap.addr=t.value;return}
