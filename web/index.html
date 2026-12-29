@@ -367,6 +367,7 @@ tr.fixed td{background:color-mix(in srgb,var(--up) 8%,transparent)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 input[type=range]{accent-color:var(--ink)}
 .wsbox{margin:0 6px 12px;padding:10px;border-radius:14px;background:var(--chip)}.wsbox .m{font-size:12px;font-weight:700}.wsch{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.wsch button{flex:1;min-height:36px;border-radius:10px;background:var(--card);font-weight:800;font-size:13px;color:var(--mute)}.wsch button.on{background:var(--ink);color:var(--bg)}.wsch button:disabled{opacity:1}
+.gqd{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12);z-index:50;padding:6px;max-height:360px;overflow:auto}.gqd.on{display:block}.gqd button{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:10px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}.gqd button:hover{background:var(--chip)}.gqd .m{display:block;font-size:12px}
 </style>
 </head>
 <body>
@@ -449,7 +450,7 @@ const I={
 };
 
 /* ============ data ============ */
-const CHAINS=['АТБ','Сільпо','Novus','Фора','Varus','METRO','EVA','Watsons'];
+const CHAINS=['АТБ','Сільпо','Novus','Фора','Varus','METRO','EVA','Watsons'].sort((a,b)=>a.localeCompare(b,'uk'));
 const CHAIN_INFO={'АТБ':['Дискаунтер','Ігор Мороз'],'Сільпо':['Супермаркет','Анна Кравчук'],'Novus':['Гіпермаркет','Олексій Ничипор'],'Фора':['Магазин біля дому','Світлана Яценко'],'Varus':['Супермаркет','Роман Ковтун'],'METRO':['Cash & Carry','Ярослав Гуменюк'],'EVA':['Дрогері','Катерина Лисенко'],'Watsons':['Дрогері','Марта Білик']};
 const CLIENTS=['Морошка','Галичина','Чистюля'];
 const CL_INFO={'Морошка':['Вода','Тарас Бондар'],'Галичина':['Молочна продукція','Ольга Демчук'],'Чистюля':['Побутова хімія','Микола Савенко']};
@@ -472,34 +473,34 @@ const short=n=>{const [a,b]=String(n).split(' ');return a+(b?' '+b[0]+'.':'')};
 const initials=n=>String(n).split(' ').map(x=>x[0]).join('').slice(0,2);
 
 const PT_RAW=[
- ['TT-0101','АТБ','просп. Героїв Дніпра, 12','Київ','МЧ','om','1010101',25,'a'],
- ['TT-0102','Сільпо','Оболонський просп., 1Б','Київ','МГ','om','1101011',35,'a'],
- ['TT-0103','Novus','вул. Богатирська, 3','Київ','МГ','om','0101010',40,'a'],
- ['TT-0104','Фора','вул. Йорданська, 9','Київ','М','om','1001001',20,'a'],
- ['TT-0105','Varus','вул. Йорданська, 26','Київ','Г','ap','0110010',25,'a'],
- ['TT-0106','METRO','просп. Степана Бандери, 23','Київ','МГ','ap','1010101',50,'a'],
- ['TT-0107','АТБ','вул. Північна, 6','Київ','МЧ','ap','0101001',25,'a'],
- ['TT-0108','EVA','Оболонський просп., 21','Київ','Ч','ap','1000100',20,'a'],
- ['TT-0109','Сільпо','вул. Героїв полку «Азов», 24','Київ','МГ','oi','1010110',35,'a'],
- ['TT-0110','Watsons','Оболонський просп., 1Б, ТРЦ Dream','Київ','Ч','oi','0100101',20,'a'],
- ['TT-0111','АТБ','вул. Київська, 160','Бровари','МГЧ','oi','1001010',30,'a'],
- ['TT-0112','Фора','бульв. Незалежності, 9','Бровари','М','oi','0010011',20,'p'],
- ['TT-0113','Novus','просп. Володимира Івасюка, 46','Київ','МГ','nb','1100101',40,'a'],
- ['TT-0114','АТБ','вул. Озерна, 1','Київ','МЧ','nb','0011001',25,'a'],
- ['TT-0115','Сільпо','вул. Приозерна, 2','Київ','МГ','nb','1010101',35,'a'],
- ['TT-0116','EVA','просп. Героїв Дніпра, 36','Київ','Ч','nb','0101000',20,'a'],
- ['TT-0117','Сільпо','вул. Сагайдачного, 25','Київ','МГ','ms','1010101',35,'a'],
- ['TT-0118','Varus','вул. Межигірська, 3','Київ','Г','ms','0101001',25,'a'],
- ['TT-0119','Фора','Контрактова пл., 4','Київ','М','ms','1001010',20,'a'],
- ['TT-0120','Watsons','вул. Сагайдачного, 10','Київ','Ч','ms','0010100',20,'a'],
- ['TT-0121','METRO','вул. Кирилівська, 82','Київ','МГ','dt','1101010',50,'a'],
- ['TT-0122','АТБ','вул. Верхній Вал, 50','Київ','МЧ','dt','0110001',25,'a'],
- ['TT-0123','Novus','вул. Глибочицька, 32','Київ','МГ','dt','1010100',40,'a'],
- ['TT-0124','EVA','вул. Костянтинівська, 21','Київ','Ч','dt','0100011',20,'a'],
- ['TT-0125','Сільпо','вул. Університетська, 2','Ірпінь','МГ','yk','1011001',35,'a'],
- ['TT-0126','АТБ','вул. Соборна, 108','Ірпінь','МЧ','yk','0100110',25,'a'],
- ['TT-0127','Фора','вул. Святошинська, 27','Вишневе','М','yk','1010010',20,'a'],
- ['TT-0128','Varus','вул. Європейська, 31','Вишневе','Г','yk','0101011',25,'n']];
+ ['TT0101','АТБ','просп. Героїв Дніпра, 12','Київ','МЧ','om','1010101',25,'a'],
+ ['TT0102','Сільпо','Оболонський просп., 1Б','Київ','МГ','om','1101011',35,'a'],
+ ['TT0103','Novus','вул. Богатирська, 3','Київ','МГ','om','0101010',40,'a'],
+ ['TT0104','Фора','вул. Йорданська, 9','Київ','М','om','1001001',20,'a'],
+ ['TT0105','Varus','вул. Йорданська, 26','Київ','Г','ap','0110010',25,'a'],
+ ['TT0106','METRO','просп. Степана Бандери, 23','Київ','МГ','ap','1010101',50,'a'],
+ ['TT0107','АТБ','вул. Північна, 6','Київ','МЧ','ap','0101001',25,'a'],
+ ['TT0108','EVA','Оболонський просп., 21','Київ','Ч','ap','1000100',20,'a'],
+ ['TT0109','Сільпо','вул. Героїв полку «Азов», 24','Київ','МГ','oi','1010110',35,'a'],
+ ['TT0110','Watsons','Оболонський просп., 1Б, ТРЦ Dream','Київ','Ч','oi','0100101',20,'a'],
+ ['TT0111','АТБ','вул. Київська, 160','Бровари','МГЧ','oi','1001010',30,'a'],
+ ['TT0112','Фора','бульв. Незалежності, 9','Бровари','М','oi','0010011',20,'p'],
+ ['TT0113','Novus','просп. Володимира Івасюка, 46','Київ','МГ','nb','1100101',40,'a'],
+ ['TT0114','АТБ','вул. Озерна, 1','Київ','МЧ','nb','0011001',25,'a'],
+ ['TT0115','Сільпо','вул. Приозерна, 2','Київ','МГ','nb','1010101',35,'a'],
+ ['TT0116','EVA','просп. Героїв Дніпра, 36','Київ','Ч','nb','0101000',20,'a'],
+ ['TT0117','Сільпо','вул. Сагайдачного, 25','Київ','МГ','ms','1010101',35,'a'],
+ ['TT0118','Varus','вул. Межигірська, 3','Київ','Г','ms','0101001',25,'a'],
+ ['TT0119','Фора','Контрактова пл., 4','Київ','М','ms','1001010',20,'a'],
+ ['TT0120','Watsons','вул. Сагайдачного, 10','Київ','Ч','ms','0010100',20,'a'],
+ ['TT0121','METRO','вул. Кирилівська, 82','Київ','МГ','dt','1101010',50,'a'],
+ ['TT0122','АТБ','вул. Верхній Вал, 50','Київ','МЧ','dt','0110001',25,'a'],
+ ['TT0123','Novus','вул. Глибочицька, 32','Київ','МГ','dt','1010100',40,'a'],
+ ['TT0124','EVA','вул. Костянтинівська, 21','Київ','Ч','dt','0100011',20,'a'],
+ ['TT0125','Сільпо','вул. Університетська, 2','Ірпінь','МГ','yk','1011001',35,'a'],
+ ['TT0126','АТБ','вул. Соборна, 108','Ірпінь','МЧ','yk','0100110',25,'a'],
+ ['TT0127','Фора','вул. Святошинська, 27','Вишневе','М','yk','1010010',20,'a'],
+ ['TT0128','Varus','вул. Європейська, 31','Вишневе','Г','yk','0101011',25,'n']];
 let POINTS=PT_RAW.map((r,i)=>({id:i+1,code:r[0],chain:r[1],addr:r[2],city:r[3],clients:[...r[4]].map(x=>CL_L[x]),m:r[5],days:[...r[6]].map(x=>x==='1'),min:r[7],st:r[8],zone:150,lat:(50.42+R()*0.1).toFixed(4),lng:(30.40+R()*0.2).toFixed(4)}));
 const ST_P={a:['ok','Активна'],n:['green','Нова'],p:['','Пауза']};
 const freq=p=>p.days.filter(Boolean).length+'×/тиж';
@@ -532,7 +533,7 @@ for(let dk=59;dk>=0;dk--){
  if(R()<0.35){const c=POINTS.filter(x=>x.st==='a'&&!x.days[dow]);if(c.length)VISITS.push(mkVisit(pick(c),dk,true))}
 }
 const isFact=v=>v.st==='done'||v.st==='extra';
-const VERD={ok:['ok','Прийнято'],ret:['out','Повернуто'],wait:['','Очікує']};
+const VERD={ok:['ok','Без задач'],ret:['warn','Задача на ТТ'],wait:['','Без задач']};
 const VST={done:['ok','Виконано'],skip:['warn','Пропуск з причиною'],miss:['out','Не виконано'],extra:['warn','Поза планом'],plan:['','Заплановано']};
 
 /* контроль візиту, філії, проєкти */
@@ -604,23 +605,23 @@ const VERSIONS=[
 
 /* upload sample */
 const NEWPTS=[
- ['TT-0231','Сільпо','вул. Лук’янівська, 7','Київ','МГ','dt'],['TT-0232','АТБ','вул. Маршала Рокосовського, 4','Київ','МЧ','oi'],['TT-0233','Novus','просп. Перемоги, 24','Київ','МГ','ms'],
- ['TT-0234','EVA','вул. Героїв Дніпра, 2','Київ','Ч','nb'],['TT-0235','Фора','вул. Петра Калнишевського, 6','Київ','М','om'],['TT-0236','Varus','вул. Кирилівська, 40','Київ','Г','dt'],
- ['TT-0237','АТБ','вул. Незалежності, 14','Бровари','МЧ','oi'],['TT-0238','Сільпо','вул. Покровська, 9','Ірпінь','МГ','yk'],['TT-0239','Watsons','вул. Сагайдачного, 33','Київ','Ч','ms'],
- ['TT-0240','METRO','Велика Кільцева дорога, 1','Вишневе','МГ','yk'],['TT-0241','АТБ','вул. Оболонська, 29','Київ','МЧ','ap'],['TT-0242','Фора','вул. Ярославська, 21','Київ','М','ms']];
+ ['TT0231','Сільпо','вул. Лук’янівська, 7','Київ','МГ','dt'],['TT0232','АТБ','вул. Маршала Рокосовського, 4','Київ','МЧ','oi'],['TT0233','Novus','просп. Перемоги, 24','Київ','МГ','ms'],
+ ['TT0234','EVA','вул. Героїв Дніпра, 2','Київ','Ч','nb'],['TT0235','Фора','вул. Петра Калнишевського, 6','Київ','М','om'],['TT0236','Varus','вул. Кирилівська, 40','Київ','Г','dt'],
+ ['TT0237','АТБ','вул. Незалежності, 14','Бровари','МЧ','oi'],['TT0238','Сільпо','вул. Покровська, 9','Ірпінь','МГ','yk'],['TT0239','Watsons','вул. Сагайдачного, 33','Київ','Ч','ms'],
+ ['TT0240','METRO','Велика Кільцева дорога, 1','Вишневе','МГ','yk'],['TT0241','АТБ','вул. Оболонська, 29','Київ','МЧ','ap'],['TT0242','Фора','вул. Ярославська, 21','Київ','М','ms']];
 const CHG=[
- ['TT-0104','Частота','3×/тиж','4×/тиж','om'],['TT-0107','Мерчендайзер','Андрій Петренко','Наталія Бойко','ap'],['TT-0115','Хв у ТТ','35','45','nb'],
- ['TT-0121','Дні візитів','Пн Вт Чт Сб','Пн Ср Пт Сб','dt'],['TT-0109','Клієнти','Морошка, Галичина','Морошка, Галичина, Чистюля','oi']];
-const DEL=[['TT-0118','Varus','вул. Межигірська, 3','Магазин закрито','ms'],['TT-0126','АТБ','вул. Соборна, 108','Кінець контракту','yk']];
+ ['TT0104','Частота','3×/тиж','4×/тиж','om'],['TT0107','Мерчендайзер','Андрій Петренко','Наталія Бойко','ap'],['TT0115','Хв у ТТ','35','45','nb'],
+ ['TT0121','Дні візитів','Пн Вт Чт Сб','Пн Ср Пт Сб','dt'],['TT0109','Клієнти','Морошка, Галичина','Морошка, Галичина, Чистюля','oi']];
+const DEL=[['TT0118','Varus','вул. Межигірська, 3','Магазин закрито','ms'],['TT0126','АТБ','вул. Соборна, 108','Кінець контракту','yk']];
 const PROBS=[
- {id:1,kind:'err',row:14,code:'TT-0231',txt:'Невідомий мерчендайзер «Ткач Д.»',fix:'merch'},
- {id:2,kind:'err',row:27,code:'TT-0233',txt:'Мережу «Novuss» не знайдено в довіднику',fix:'chain'},
- {id:3,kind:'err',row:33,code:'TT-0236',txt:'Адресу не розпізнано',fix:'addr',bad:'Кирилівська 40??, оф.'},
- {id:4,kind:'geo',row:8,code:'TT-0237',txt:'Немає координат: Бровари, вул. Незалежності, 14',fix:'geo'},
- {id:5,kind:'geo',row:11,code:'TT-0238',txt:'Немає координат: Ірпінь, вул. Покровська, 9',fix:'geo'},
- {id:6,kind:'geo',row:19,code:'TT-0240',txt:'Немає координат: Вишневе, Велика Кільцева дорога, 1',fix:'geo'},
- {id:7,kind:'geo',row:22,code:'TT-0242',txt:'Немає координат: Київ, вул. Ярославська, 21',fix:'geo'},
- {id:8,kind:'dup',row:41,code:'TT-0114',txt:'Дублікат рядка 9: АТБ, вул. Озерна, 1',fix:'dup'}];
+ {id:1,kind:'err',row:14,code:'TT0231',txt:'Невідомий мерчендайзер «Ткач Д.»',fix:'merch'},
+ {id:2,kind:'err',row:27,code:'TT0233',txt:'Мережу «Novuss» не знайдено в довіднику',fix:'chain'},
+ {id:3,kind:'err',row:33,code:'TT0236',txt:'Адресу не розпізнано',fix:'addr',bad:'Кирилівська 40??, оф.'},
+ {id:4,kind:'geo',row:8,code:'TT0237',txt:'Немає координат: Бровари, вул. Незалежності, 14',fix:'geo'},
+ {id:5,kind:'geo',row:11,code:'TT0238',txt:'Немає координат: Ірпінь, вул. Покровська, 9',fix:'geo'},
+ {id:6,kind:'geo',row:19,code:'TT0240',txt:'Немає координат: Вишневе, Велика Кільцева дорога, 1',fix:'geo'},
+ {id:7,kind:'geo',row:22,code:'TT0242',txt:'Немає координат: Київ, вул. Ярославська, 21',fix:'geo'},
+ {id:8,kind:'dup',row:41,code:'TT0114',txt:'Дублікат рядка 9: АТБ, вул. Озерна, 1',fix:'dup'}];
 
 /* анкети */
 const QTYPES={yn:'Так / Ні',num:'Число',price:'Ціна',one:'Вибір: один варіант',many:'Вибір: кілька варіантів',text:'Текст',photo:'Фото',oos:'OOS з причиною',goal:'Ціль і факт → %'};
@@ -646,7 +647,7 @@ const SURVEYS=[
   tg:tg0({chains:['EVA','Watsons','АТБ'],from:'2026-11-01',to:'2027-01-31'}),
   q:[Q('Викладка відповідає планограмі?','yn'),Q('Наявність SKU на полиці','oos'),Q('Частка полиці «Чистюля»','goal',{target:25,a:'Фейсинги «Чистюля»',b:'Усього фейсингів засобів для посуду'}),Q('Ціна «Чистюля гель 1 л», грн','price'),Q('Фото полиці','photo')]},
  {id:3,n:'Промо-тиждень «Галичина»',client:'Галичина',goal:'Промо-стійка стоїть у всіх точках акції, продаж від 120 упаковок за тиждень.',task:'Перевірте промо-стійку: заповненість, цінник, чистота. Якщо стійки немає — вкажіть причину.',ver:0,st:'draft',resp:0,upd:'19.12.2026',
-  tg:tg0({mode:'points',pts:['TT-0102','TT-0103','TT-0109','TT-0113'],from:'2026-12-22',to:'2026-12-28',rec:'weekly',days:['0','2','4'],tw:true}),
+  tg:tg0({mode:'points',pts:['TT0102','TT0103','TT0109','TT0113'],from:'2026-12-22',to:'2026-12-28',rec:'weekly',days:['0','2','4'],tw:true}),
   q:[Q('Промо-стійка встановлена?','yn'),Q('Фото промо-стійки','photo',{cond:[0,'Так']}),Q('Чому стійки немає?','one',{opts:['Стійку не привезли','Адміністрація не дозволила','Немає місця'],cond:[0,'Ні']}),
      Q('Скільки упаковок на стійці?','num',{view:'slider',max:60,unit:'уп.',cond:[0,'Так']}),Q('Продано за тиждень','goal',{gk:'num',target:120,a:'Продано упаковок',b:''})]},
  {id:4,n:'Новорічна викладка «Морошка»',client:'Морошка',goal:'Новорічний дисплей на вході, частка дисплея не менше 30%.',task:'Перевірте новорічний дисплей і зробіть 2 фото.',ver:2,st:'done',resp:356,upd:'15.12.2026',
@@ -668,14 +669,14 @@ const IMPQ=[
  {r:10,t:'Коментар для супервайзера',raw:'Текст',type:'text',req:false,warn:1,txt:'Умова «якщо №14 = Так» посилається на рядок, якого немає. Умову буде прибрано.'}];
 
 let TASKS=[
- {id:1,t:'Виставити промо-стійку «Морошка Літо»',pt:'TT-0103',m:'om',dl:'2026-12-20',pr:'Високий',st:'open',by:'Ірина Коваль',ph:true},
- {id:2,t:'Сфотографувати цінники після переоцінки',pt:'TT-0102',m:'om',dl:'2026-12-21',pr:'Середній',st:'open',by:'Олена Савчук',ph:true},
- {id:3,t:'Перевірити терміни придатності кефіру',pt:'TT-0106',m:'ap',dl:'2026-12-22',pr:'Середній',st:'open',by:'Ірина Коваль',ph:false},
- {id:4,t:'Прибрати старі воблери',pt:'TT-0101',m:'om',dl:'2026-12-18',pr:'Низький',st:'done',by:'Ірина Коваль',ph:true},
- {id:5,t:'Домовитися про додаткове місце в холодильнику',pt:'TT-0117',m:'ms',dl:'2026-12-17',pr:'Високий',st:'open',by:'Сергій Литвин',ph:false},
- {id:6,t:'Розмістити шелфтокери «Чистюля»',pt:'TT-0124',m:'dt',dl:'2026-12-19',pr:'Середній',st:'done',by:'Олена Савчук',ph:true},
- {id:7,t:'Фото викладки для клієнта до наради',pt:'TT-0121',m:'dt',dl:'2026-12-23',pr:'Високий',st:'open',by:'Олена Савчук',ph:true},
- {id:8,t:'Зібрати залишки по Галичині',pt:'TT-0125',m:'yk',dl:'2026-12-16',pr:'Низький',st:'open',by:'Сергій Литвин',ph:false}];
+ {id:1,t:'Виставити промо-стійку «Морошка Літо»',pt:'TT0103',m:'om',dl:'2026-12-20',pr:'Високий',st:'open',by:'Ірина Коваль',ph:true},
+ {id:2,t:'Сфотографувати цінники після переоцінки',pt:'TT0102',m:'om',dl:'2026-12-21',pr:'Середній',st:'open',by:'Олена Савчук',ph:true},
+ {id:3,t:'Перевірити терміни придатності кефіру',pt:'TT0106',m:'ap',dl:'2026-12-22',pr:'Середній',st:'open',by:'Ірина Коваль',ph:false},
+ {id:4,t:'Прибрати старі воблери',pt:'TT0101',m:'om',dl:'2026-12-18',pr:'Низький',st:'done',by:'Ірина Коваль',ph:true},
+ {id:5,t:'Домовитися про додаткове місце в холодильнику',pt:'TT0117',m:'ms',dl:'2026-12-17',pr:'Високий',st:'open',by:'Сергій Литвин',ph:false},
+ {id:6,t:'Розмістити шелфтокери «Чистюля»',pt:'TT0124',m:'dt',dl:'2026-12-19',pr:'Середній',st:'done',by:'Олена Савчук',ph:true},
+ {id:7,t:'Фото викладки для клієнта до наради',pt:'TT0121',m:'dt',dl:'2026-12-23',pr:'Високий',st:'open',by:'Олена Савчук',ph:true},
+ {id:8,t:'Зібрати залишки по Галичині',pt:'TT0125',m:'yk',dl:'2026-12-16',pr:'Низький',st:'open',by:'Сергій Литвин',ph:false}];
 const taskState=t=>t.st==='done'?'done':(dkOf(t.dl)>0?'late':'open');
 const TST={open:['','Відкрите'],late:['red','Прострочене'],done:['ok','Виконано']};
 
@@ -741,12 +742,12 @@ USERS.forEach((u,i)=>{u.hire=['2023-03-01','2024-02-12','2024-09-02','2025-01-20
 const genPw=()=>'Mch-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));
 /* ============ state ============ */
 const SCR={dashboard:'Огляд',ap:'Адресна програма',apwiz:'Завантаження АП',planfact:'План / факт',photos:'Фотозвіти',surveys:'Анкети',svedit:'Конструктор анкети',svimp:'Анкета з Excel',tasks:'Завдання',dicts:'Довідники',users:'Користувачі й ролі',answers:'Відповіді анкет',exports:'Вивантаження',rating:'Рейтинг',control:'Контроль СВМ',learning:'Навчання',aq:'Аналіз якості',map:'Карта ТТ і маршрутів'};
-const S={mp:{m:''},aq:{tab:'do'},ws:['rd','base'],ctl:{tab:'plan'},ed:{tab:'res',att:{},sent:false,appr:false},rk:{tab:'m',per:'cmonth',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
+const S={mp:{m:''},aq:{tab:'do'},ws:['rd','base'],ctl:{tab:'plan'},ed:{tab:'pn',att:{},sent:false,appr:false},rk:{tab:'m',per:'cmonth',from:isoOf(29),to:isoOf(0),sv:''},moreF:{},an:{per:'week',from:isoOf(6),to:isoOf(0),svq:'',chain:'',client:'',sv:'',m:'',br:'',proj:'',city:'',res:'',last:false,limit:50},exp:{},lerr:'',
  page:'dashboard',role:'admin',theme:null,fb:{},name:'',frole:'',out:false,
  f:{per:'week',from:isoOf(13),to:isoOf(0),chain:'',client:'',sv:'',m:'',city:'',br:'',proj:''},
  chart:{m:'visits',g:'day',t:'bar'},
  saved:[{m:'pct',g:'chain',t:'bar'},{m:'oos',g:'day',t:'line'}],
- ap:{ws:'rd',tab:'cur',q:'',chain:'',m:'',st:'',wiz:0,file:'',fx:{},addr:'',pf:'',cmp:'new',when:'sync'},
+ ap:{ws:'rd',tab:'cur',q:'',chain:'',m:'',sv:'',st:'',wiz:0,file:'',fx:{},addr:'',pf:'',cmp:'new',when:'sync'},
  pf:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',sv:'',m:'',st:'',viol:false,limit:40,tab:'visits',ctl:false,br:'',proj:'',city:''},
  ph:{per:'week',from:isoOf(6),to:isoOf(0),chain:'',client:'',type:'',limit:24,br:'',proj:'',city:'',sel:[]},
  sv:{open:null,tab:'ed',step:1,sel:0,f:'all',imp:0,file:'',ifx:{},ptq:'',done:false,calc:{a:'6',b:'14'}},tk:{f:'open',k:'mgr',sf:'open'},dc:{tab:'chains'},us:{tab:'users',f:'on',ts:'week'}};
@@ -842,12 +843,12 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 
 /* ============ metrics & charts ============ */
 const METRIC={
- visits:{n:'Візити (факт)',u:'',f:s=>s.filter(isFact).length},
- pct:{n:'% виконання плану',u:'%',f:s=>{const p=s.filter(v=>v.st!=='extra').length;return p?Math.round(s.filter(v=>v.st==='done').length/p*100):0}},
+ visits:{n:'Візити за планом (виконано)',u:'',f:s=>s.filter(v=>v.st==='done').length},
+ pct:{n:'% виконання плану',u:'%',f:s=>{const p=s.filter(v=>v.st!=='extra'&&v.st!=='plan').length;return p?Math.round(s.filter(v=>v.st==='done').length/p*100):0}},
  time:{n:'Середній час у ТТ',u:' хв',f:s=>Math.round(avg(s.filter(v=>v.dur!=null).map(v=>v.dur)))},
  oos:{n:'OOS, %',u:'%',f:s=>Math.round(avg(s.filter(v=>v.oos!=null).map(v=>v.oos))*10)/10},
- viol:{n:'Порушення',u:'',f:s=>sum(s.map(v=>v.flags.length))},
- wph:{n:'Візити з фото, %',u:'%',f:s=>{const f=s.filter(isFact);return f.length?Math.round(f.filter(v=>v.photos>0).length/f.length*100):0}}};
+ viol:{n:'Візити з порушеннями',u:'',f:s=>s.filter(v=>v.flags.length).length},
+ wph:{n:'Фото за стандартом, %',u:'%',f:s=>Math.round(kpis(s).wph)}};
 const GROUPS={day:'по днях',chain:'по мережах',city:'по містах',br:'по філіях',merch:'по мерчендайзерах',client:'по клієнтах'};
 function chartData(c,F){const vs=visitsFor(F),[a,b]=range(F);let g;
  if(c.g==='day'){g=[];for(let d=b;d>=a;d--)g.push({l:dlabel(d),f:v=>v.dk===d})}
@@ -870,8 +871,9 @@ function chartHTML(c,F,h){const d=chartData(c,F);const M=METRIC[c.m];
  const pts=d.map((x,i)=>[(i+.5)/n*100,100-(x.v/max*80+6)]);
  return '<div class="line" style="height:'+h+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="'+pts[0][0]+',100 '+pts.map(p=>p.join(',')).join(' ')+' '+pts[n-1][0]+',100" fill="var(--ink)" fill-opacity=".06"/><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'+pts.map((p,i)=>'<span class="pt'+(lt(i)?' lt':'')+'" style="left:'+p[0]+'%;bottom:'+(100-p[1])+'%" title="'+esc(d[i].l)+': '+fmt(d[i].v,dec)+M.u+'"></span>').join('')+'</div>'+lab}
 
-function kpis(s){const plan=s.filter(v=>v.st!=='extra').length,fact=s.filter(isFact).length,done=s.filter(v=>v.st==='done').length;
- return {plan,fact,wph:fact?s.filter(v=>isFact(v)&&v.photos>0).length/fact*100:0,pct:plan?done/plan*100:0,time:avg(s.filter(v=>v.dur!=null).map(v=>v.dur)),viol:sum(s.map(v=>v.flags.length)),oos:avg(s.filter(v=>v.oos!=null).map(v=>v.oos)),photos:sum(s.map(v=>v.photos))}}
+const PH_NEED=4;
+function kpis(s){const plan=s.filter(v=>v.st!=='extra').length,up=s.filter(v=>v.st==='plan').length,due=plan-up,done=s.filter(v=>v.st==='done').length,extra=s.filter(v=>v.st==='extra').length,fa=s.filter(isFact),need=fa.length*PH_NEED,got=sum(fa.map(v=>Math.min(PH_NEED,v.photos||0)));
+ return {plan,due,up,done,extra,fact:done,miss:s.filter(v=>v.st==='skip'||v.st==='miss').length,phNeed:need,phGot:got,wph:need?got/need*100:0,pct:due?done/due*100:0,time:avg(s.filter(v=>v.dur!=null).map(v=>v.dur)),viol:s.filter(v=>v.flags.length).length,oos:avg(s.filter(v=>v.oos!=null).map(v=>v.oos)),photos:sum(s.map(v=>v.photos))}}
 function delta(c,p,o){if(p==null||(o.rel&&!p))return '<span class="m">немає даних для порівняння</span>';
  const dd=o.pp||o.abs?c-p:(c-p)/p*100;if(Math.abs(dd)<0.05)return '<span class="m">без змін</span>';
  const good=o.lowGood?dd<0:dd>0;
@@ -895,12 +897,12 @@ P.dashboard=()=>{
  return hdr('Дані за '+perText(F)+(cl?' · лише бренд «'+MY.brand+'»':''),B('Вивантажити звіт','ds_view',{pri:1,act:'exportDash',icon:'download'}))
  +fbar('f',cl?['per','client','chain','proj','city']:['per','chain','client','m','sv','city','br','proj'])
  +'<div class="kpis">'
-  +kc('visits','<span class="m">Візити: факт / план</span><div class="big">'+fmt(k.fact)+' <span style="opacity:.5">/ '+fmt(k.plan)+'</span></div><div class="bar8"><i style="width:'+Math.min(100,k.plan?k.fact/k.plan*100:0)+'%"></i></div>'+(hp?delta(k.fact,kp.fact,{rel:1}):'<span class="m">—</span>'))
-  +kc('pct','<span class="m">% виконання</span><div class="big">'+fmt(k.pct,1)+'%</div>'+delta(k.pct,hp?kp.pct:null,{pp:1}))
+  +kc('visits','<span class="m">Візити: виконано / мали бути</span><div class="big">'+fmt(k.done)+' <span style="opacity:.5">/ '+fmt(k.due)+'</span></div><div class="bar8"><i style="width:'+Math.min(100,k.pct)+'%"></i></div><span class="m" style="display:block">пропущено '+k.miss+' · ще попереду '+k.up+' · поза планом '+k.extra+'</span>')
+  +kc('pct','<span class="m">% виконання</span><div class="big">'+fmt(k.pct,1)+'%</div>'+delta(k.pct,hp?kp.pct:null,{pp:1})+'<span class="m" style="display:block">від тих, що мали бути до сьогодні</span>')
   +kc('time','<span class="m">Середній час у ТТ</span><div class="big">'+fmt(k.time)+' хв</div>'+delta(k.time,hp?kp.time:null,{abs:1,u:' хв',dec:0}))
-  +(cl?'':kc('viol','<span class="m">Порушення</span><div class="big">'+fmt(k.viol)+'</div>'+delta(k.viol,hp?kp.viol:null,{rel:1,lowGood:1})))
+  +(cl?'':kc('viol','<span class="m">Візити з порушеннями</span><div class="big">'+fmt(k.viol)+'</div>'+delta(k.viol,hp?kp.viol:null,{rel:1,lowGood:1})))
   +kc('oos','<span class="m">OOS (немає на полиці)</span><div class="big">'+fmt(k.oos,1)+'%</div>'+delta(k.oos,hp?kp.oos:null,{pp:1,lowGood:1}))
-  +kc('wph','<span class="m">Візити з фото</span><div class="big">'+fmt(k.wph,0)+'%</div>'+delta(k.wph,hp?kp.wph:null,{pp:1})+'<span class="m" style="display:block">'+fmt(k.photos)+' фото за період</span>')
+  +kc('wph','<span class="m">Фото за стандартом</span><div class="big">'+fmt(k.phGot)+' <span style="opacity:.5">/ '+fmt(k.phNeed)+'</span></div>'+delta(k.wph,hp?kp.wph:null,{pp:1})+'<span class="m" style="display:block">'+fmt(k.wph,0)+'% · по '+PH_NEED+' фото на візит</span>')
  +'</div>'
  +'<section class="card"><div class="ptitle"><b>Графік</b>'
   +'<select class="sel" data-chart="m" aria-label="Показник">'+Object.entries(METRIC).filter(([m])=>okM(m)).map(([m,x])=>'<option value="'+m+'"'+(S.chart.m===m?' selected':'')+'>'+x.n+'</option>').join('')+'</select>'
@@ -910,14 +912,18 @@ P.dashboard=()=>{
   +'<div class="chcap"><div><span class="m">'+M.n+' '+GROUPS[S.chart.g]+'</span><b>'+(S.chart.m==='visits'||S.chart.m==='viol'?'Усього '+fmt(tot):'У середньому '+fmt(tot,S.chart.m==='oos'?1:0)+M.u)+'</b></div>'+(best?'<div><span class="m">Найбільше</span><b>'+esc(best.l)+' · '+fmt(best.v,S.chart.m==='oos'?1:0)+M.u+'</b></div>':'')+'</div>'
   +chartHTML(S.chart,F,230)+'</section>'
  +'<div class="saved">'+S.saved.map((c,i)=>okM(c.m)&&okG(c.g)?'<section class="card"><div class="ptitle"><b>'+METRIC[c.m].n+'</b><span class="m">'+GROUPS[c.g]+'</span>'+(can('ds_conf')?'<button type="button" class="ib sm" data-act="rmChart" data-i="'+i+'" aria-label="Прибрати графік">'+ic(I.x,16)+'</button>':'')+'</div>'+chartHTML(c,F,140)+'</section>':'').join('')+'</div>'
+ +(cl?'':(()=>{const by=(lab,keys,f)=>keys.map(x=>{const a=cur.filter(v=>f(v,x)),kk=kpis(a),ft={};a.forEach(v=>v.flags.forEach(g=>ft[g]=(ft[g]||0)+1));const top=Object.entries(ft).sort((p,q)=>q[1]-p[1])[0];return {l:lab(x),kk,top,n:a.length}}).filter(r=>r.n).sort((a,b)=>a.kk.pct-b.kk.pct);
+  const R=[...by(x=>x,CITIES,(v,x)=>v.city===x).map(r=>({...r,g:'Місто'})),...(showPeople()?by(x=>'Команда '+x.team,SVSv(),(v,x)=>v.sv===x.id).map(r=>({...r,g:'Команда'})):[])];
+  const ft={};cur.forEach(v=>v.flags.forEach(g=>ft[g]=(ft[g]||0)+1));
+  return '<section class="card" style="margin-top:12px"><div class="ptitle"><b>Що тягне показники вниз</b><span class="m grow">спершу найгірші; натисніть фільтр міста або команди вгорі, щоб розібратися</span></div><div class="pills" style="margin-bottom:10px">'+Object.entries(ft).sort((a,b)=>b[1]-a[1]).map(([g,n])=>pill('red',FLAG[g]+' · '+n)).join('')+'</div><div class="tw"><table><thead><tr><th></th><th>Де</th><th>Виконання</th><th>Пропущено</th><th>Візити з порушеннями</th><th>Найчастіше порушення</th></tr></thead><tbody>'+R.slice(0,6).map(r=>'<tr><td class="m">'+r.g+'</td><td><b>'+esc(r.l)+'</b></td><td class="tnum"><b class="'+(r.kk.pct<85?'down':'')+'">'+fmt(r.kk.pct,1)+'%</b></td><td class="tnum">'+r.kk.miss+'</td><td class="tnum">'+r.kk.viol+'</td><td>'+(r.top?FLAG[r.top[0]]+' · '+r.top[1]:'—')+'</td></tr>').join('')+'</tbody></table></div></section>'})())
  +(cl?'':'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Останні порушення</b><span class="m">'+viol.length+' візитів за період</span><button type="button" class="lnk" data-act="toViol">Усі порушення '+ic(I.next,16)+'</button></div>'
-  +(viol.length?'<div class="tw"><table><thead><tr><th>Дата</th><th>Мерчендайзер</th><th>Торгова точка</th><th>Порушення</th><th>Перевірка СВМ</th></tr></thead><tbody>'
+  +(viol.length?'<div class="tw"><table><thead><tr><th>Дата</th><th>Мерчендайзер</th><th>Торгова точка</th><th>Порушення</th><th>Задача СВМ</th></tr></thead><tbody>'
   +viol.slice(0,6).map(v=>'<tr tabindex="0" data-open="visit:'+v.id+'"><td>'+dlabel(v.dk)+'</td><td>'+esc(person(v.m).n)+'</td><td><b>'+v.chain+'</b><span class="m">'+esc(v.p.addr)+'</span></td><td><div class="pills">'+v.flags.map(f=>pill('red',FLAG[f])).join('')+'</div></td><td>'+(v.verdict?pill(VERD[v.verdict][0],VERD[v.verdict][1]):'<span class="m">—</span>')+'</td></tr>').join('')
   +'</tbody></table></div>':'<div class="empty">Порушень за період немає</div>')+'</section>')};
 
 /* --- АП --- */
 function apRows(){const A=S.ap,q=A.q.trim().toLowerCase();
- return POINTS.filter(p=>apPt(p)&&(!A.chain||p.chain===A.chain)&&(!A.m||p.m===A.m)&&(!A.st||p.st===A.st)&&(!q||(p.code+' '+p.chain+' '+p.addr+' '+p.city+' '+person(p.m).n).toLowerCase().includes(q)))}
+ return POINTS.filter(p=>apPt(p)&&(!A.chain||p.chain===A.chain)&&(!A.m||p.m===A.m)&&(!A.sv||person(p.m).sv===A.sv)&&(!A.st||p.st===A.st)&&(!q||(p.code+' '+p.chain+' '+p.addr+' '+p.city+' '+person(p.m).n).toLowerCase().includes(q)))}
 function apTable(){const rows=apRows();
  return '<div class="tw"><table><thead><tr><th>Код ТТ</th><th>Мережа</th><th>Адреса</th><th>Місто</th><th>Клієнти</th>'+(showPeople()?'<th>Мерчендайзер</th>':'')+'<th>Дні візитів<br><span style="letter-spacing:4px">ПВСЧПСН</span></th><th>Частота</th><th>Хв у ТТ</th><th>Статус</th></tr></thead><tbody>'
  +(rows.length?rows.map(p=>'<tr tabindex="0" data-open="point:'+p.id+'"><td class="tnum"><b>'+p.code+'</b></td><td>'+esc(p.chain)+'</td><td class="wrap">'+esc(p.addr)+'</td><td>'+esc(p.city)+'</td><td>'+p.clients.map(c=>'«'+c+'»').join(', ')+'</td>'+(showPeople()?'<td>'+esc(person(p.m).n)+'</td>':'')+'<td>'+dayDots(p.days)+'</td><td>'+freq(p)+'</td><td class="tnum">'+p.min+'</td><td>'+pill(ST_P[p.st][0],ST_P[p.st][1])+'</td></tr>').join(''):'<tr><td colspan="10" class="empty">Нічого не знайдено. Змініть пошук або фільтри.</td></tr>')
@@ -936,8 +942,10 @@ P.ap=()=>{
   +'</tbody></table></div></section>'}
  return h+'<div class="fbar"><input class="inp grow" id="apQ" type="search" placeholder="Пошук: код, адреса, мережа, мерчендайзер" value="'+esc(A.q)+'" aria-label="Пошук по АП">'
   +selF('ap.chain','Усі мережі',CHAINS.map(c=>[c,c]),A.chain)
-  +(showPeople()?selF('ap.m','Усі мерчендайзери',scPeople().map(p=>[p.id,p.n]),A.m):'')
+  +(showPeople()&&role().scope==='all'?selF('ap.sv','Усі СВМ',SVSv().filter(x=>SV_PRJ[x.id]===A.ws).map(x=>[x.id,x.n+' · '+x.team]),A.sv):'')
+  +(showPeople()?selF('ap.m','Усі мерчендайзери',scPeople().filter(p=>!A.sv||p.sv===A.sv).map(p=>[p.id,p.n]),A.m):'')
   +selF('ap.st','Усі статуси',Object.entries(ST_P).map(([a,b])=>[a,b[1]]),A.st)+'</div>'
+  +(A.sv?'<div class="card" style="margin-bottom:10px"><b>Команда '+esc(svOf(A.sv).team)+' · '+esc(svOf(A.sv).n)+'</b><div class="pills" style="margin-top:8px">'+scPeople().filter(p=>p.sv===A.sv).map(p=>'<button type="button" class="b'+(A.m===p.id?' pri':'')+'" data-set="ap.m:'+(A.m===p.id?'':p.id)+'">'+esc(p.n)+' · '+POINTS.filter(x=>x.m===p.id&&apPt(x)).length+' ТТ</button>').join('')+'</div></div>':'')
   +'<section class="card" id="apT">'+apTable()+'</section>'};
 
 /* --- wizard --- */
@@ -969,7 +977,7 @@ function wizard(){const A=S.ap,st=A.wiz;
   +'</tbody></table></div></section>'}
  if(st===3){const c=A.cmp;
   const ms=new Set([...NEWPTS.map(x=>x[5]),...CHG.map(x=>x[4]),...DEL.map(x=>x[4])]);
-  const tbl=c==='new'?'<thead><tr><th>Код ТТ</th><th>Мережа</th><th>Адреса</th><th>Місто</th><th>Клієнти</th><th>Мерчендайзер</th></tr></thead><tbody>'+NEWPTS.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+(r[0]==='TT-0233'&&A.fx[2]?esc(A.fx[2]):r[1])+'</td><td class="wrap">'+(r[0]==='TT-0236'&&A.fx[3]?esc(A.fx[3]):esc(r[2]))+'</td><td>'+r[3]+'</td><td>'+[...r[4]].map(x=>'«'+CL_L[x]+'»').join(', ')+'</td><td>'+esc(person(r[0]==='TT-0231'&&A.fx[1]?A.fx[1]:r[5]).n)+'</td></tr>').join('')
+  const tbl=c==='new'?'<thead><tr><th>Код ТТ</th><th>Мережа</th><th>Адреса</th><th>Місто</th><th>Клієнти</th><th>Мерчендайзер</th></tr></thead><tbody>'+NEWPTS.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+(r[0]==='TT0233'&&A.fx[2]?esc(A.fx[2]):r[1])+'</td><td class="wrap">'+(r[0]==='TT0236'&&A.fx[3]?esc(A.fx[3]):esc(r[2]))+'</td><td>'+r[3]+'</td><td>'+[...r[4]].map(x=>'«'+CL_L[x]+'»').join(', ')+'</td><td>'+esc(person(r[0]==='TT0231'&&A.fx[1]?A.fx[1]:r[5]).n)+'</td></tr>').join('')
    :c==='chg'?'<thead><tr><th>Код ТТ</th><th>Поле</th><th>Було</th><th>Стало</th><th>Мерчендайзер</th></tr></thead><tbody>'+CHG.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td class="old">'+r[2]+'</td><td><b>'+r[3]+'</b></td><td>'+esc(person(r[4]).n)+'</td></tr>').join('')
    :'<thead><tr><th>Код ТТ</th><th>Мережа</th><th>Адреса</th><th>Причина</th><th>Мерчендайзер</th></tr></thead><tbody>'+DEL.map(r=>'<tr><td><b class="old">'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+esc(person(r[4]).n)+'</td></tr>').join('');
   return h+'<div class="phd"><div class="m">Порівняння з поточною версією v'+APV+'</div><div class="acts">'+B('Назад',null,{act:'wz2'})+B('Опублікувати АП','ap_upload',{pri:1,act:'wzPub',icon:'upload'})+'</div></div>'
@@ -1081,7 +1089,7 @@ function mcCard(pid){const pp=person(pid),u=USERS.find(x=>x.n===pp.n)||{},cur=vi
  +'<div class="dsec"><h4>Історія маршрутів</h4><div class="tw"><table><thead><tr><th>З</th><th>По</th><th>Маршрут</th><th>СВМ</th></tr></thead><tbody>'+rh.map(x=>'<tr><td class="tnum">'+x[0]+'</td><td class="tnum">'+x[1]+'</td><td><b>'+x[2]+'</b></td><td>'+esc(x[3])+'</td></tr>').join('')+'</tbody></table></div></div>'}
 /* ===== Карта ТТ і маршрутів ===== */
 const RCOL=['#2563eb','#db2777','#16a34a','#ea580c','#7c3aed','#0891b2','#ca8a04'];
-let GEOREQ=[{id:1,pt:'TT-0109',m:'oi',dist:420,at:'19.12.2026',st:'new',why:'Магазин переїхав у сусідню будівлю'},{id:2,pt:'TT-0122',m:'dt',dist:310,at:'18.12.2026',st:'checked',why:'Вхід з іншої вулиці, точка стоїть на дворі'},{id:3,pt:'TT-0126',m:'yk',dist:650,at:'12.12.2026',st:'ok',why:'Координати вели на сусіднє село'}];
+let GEOREQ=[{id:1,pt:'TT0109',m:'oi',dist:420,at:'19.12.2026',st:'new',why:'Магазин переїхав у сусідню будівлю'},{id:2,pt:'TT0122',m:'dt',dist:310,at:'18.12.2026',st:'checked',why:'Вхід з іншої вулиці, точка стоїть на дворі'},{id:3,pt:'TT0126',m:'yk',dist:650,at:'12.12.2026',st:'ok',why:'Координати вели на сусіднє село'}];
 const GRS={new:['warn','Чекає перевірки СВМ'],checked:['','Перевірено СВМ, чекає затвердження'],ok:['ok','Затверджено, порушення знято'],rej:['out','Відхилено']};
 P.map=()=>{const F=S.mp,pts=POINTS.filter(p=>ptInScope(p)),ms=[...new Set(pts.map(p=>p.m))],la=pts.map(p=>+p.lat),lo=pts.map(p=>+p.lng),x0=Math.min(...lo),x1=Math.max(...lo),y0=Math.min(...la),y1=Math.max(...la);
  const X=p=>30+(+p.lng-x0)/((x1-x0)||1)*840,Y=p=>500-(+p.lat-y0)/((y1-y0)||1)*460,col=m=>RCOL[PEOPLE.findIndex(x=>x.id===m)%RCOL.length];
@@ -1119,7 +1127,7 @@ function stPage(){const L0=STASKS.filter(t=>POINTS.some(p=>p.code===t.pt&&ptInSc
  +'<section class="card"><div class="tw"><table><thead><tr><th>Задача</th><th>ТТ</th><th>МЧ</th><th>СВМ</th><th>Поставлено</th><th>Статус</th></tr></thead><tbody>'
  +(L.length?L.map(t=>{const p=POINTS.find(x=>x.code===t.pt);return '<tr tabindex="0" data-open="stask:'+t.id+'"><td class="wrap"><b>'+esc(t.t)+'</b></td><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+'</span></td><td>'+esc(short(person(t.m).n))+'</td><td>'+esc(short(svOf(t.sv).n))+'</td><td class="tnum">'+t.at+'</td><td>'+pill(STS[t.st][0],STS[t.st][1])+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Немає задач</td></tr>')+'</tbody></table></div></section>'}
 /* ===== Контроль СВМ ===== */
-const SC_CAT=[['share','Частка полиці',35,40],['oos','Наявність SKU',20,100],['posm','POSM (В-І-С-А)',15,null],['price','Ціни й цінники',15,null],['plan','Планограма',15,null]];
+const SC_CAT=[['share','Частка полиці',35,40],['oos','Наявність SKU',15,100],['posm','POSM (В-І-С-А)',10,null],['price','Ціни й цінники',10,null],['plan','Планограма',10,null],['cash','Прикасова зона',10,null],['promo','Промо-викладка',5,null],['sbd','Блок бренду (SBD)',5,null]];
 const PN_DONE={om:2,ap:1,oi:3,nb:2,ms:1,dt:2,yk:3},PN_NORM={1:1,2:2,3:4};
 const SV_COV={ik:.65,sl:.79},SV_OFF={ik:'пʼятниця',sl:'понеділок'};
 const INTERNS=[{n:'Максим Олійник',sv:'ik',w:2,t:'Фото ДО/ПІСЛЯ і анкета',pn:2,test:'—',last:'Добре орієнтується в додатку. Фото ДО ще з різних точок.'},{n:'Анна Сидоренко',sv:'sl',w:4,t:'Промо, POSM, прикасова зона + тест',pn:4,test:'8 з 10 · 18 хв',last:'Готова до самостійної роботи з 1 січня.'}];
@@ -1153,26 +1161,29 @@ function scDrawer(){const x=SCHK[D.i];return dhead('Сторчек · '+x.d+' ·
  +x.c.map(c=>{const f=v=>c.g?v+'%':v?'так':'ні';return '<tr><td><b>'+c.n+'</b></td><td class="tnum">'+c.w+'</td><td>'+(c.g?c.g+'%':'так')+'</td><td'+(c.mis?' class="down"':'')+'>'+f(c.mc)+'</td><td>'+f(c.sv)+'</td><td class="tnum"><b>'+String(c.pts).replace('.',',')+'</b></td></tr>'}).join('')
  +'</tbody></table></div></div><div class="dsec"><h4>Фото СВМ</h4><div class="m">3 фото полиці під час сторчеку (у прототипі не показуються)</div></div>'}
 /* ===== Навчання ===== */
-const TESTS=[{n:'Стандарт фото і POSM',q:5,to:'24.12',who:'Усі МЧ'},{n:'OOS і причини',q:10,to:'13.12',who:'Усі МЧ'},{n:'Робота з цінниками',q:10,to:'06.12',who:'Усі МЧ'},{n:'Атестація МЧ: теорія',q:20,to:'28.12',who:'Подані на атестацію'}];
+const TESTS=[{n:'Стандарт фото і POSM',q:5,to:'24.12',who:'Хто був на тренінгу 18.12'},{n:'OOS і причини',q:10,to:'13.12',who:'Хто був на тренінгу 06.12'},{n:'Робота з цінниками',q:10,to:'06.12',who:'Хто був на тренінгу 11.12'},{n:'Атестація МЧ · січень 2027',q:20,to:'15.01, 19:00–19:40',who:'Подані на атестацію'}];
+const TRN_W={om:1,ap:1,oi:1,nb:1,ms:1,dt:0,yk:1};
+const PNL=[['om','17.12','Novus, Тимошенка 3','Частка полиці, Кроки візиту',3,'Фото ПІСЛЯ з тієї ж точки, що й ДО',1],['oi','16.12','АТБ, Приріченська 5','Границі категорій, SBD',3,'Не завершувати візит раніше норми',1],['ap','12.12','Сільпо, Героїв Дніпра 31','Методологія частки полиці',2,'Рахувати всю категорію',0],['nb','11.12','Фора, Північна 2','Частка прикаси',3,'Каси рахувати всі, не лише відкриті',1],['ms','15.12','Varus, Йорданська 26','Кроки візиту',2,'Склад перевіряти до OOS',1],['yk','10.12','Сільпо, Університетська 2','SBD',3,'Збирати блок бренду разом',0]];
 const TRES=PEOPLE.map((p,i)=>{const grp=['ap','oi','om'].includes(p.id),done=i!==5;const min=grp?[12,12,13][['ap','oi','om'].indexOf(p.id)]:[14,18,7,22,11,0,16][i];return {p,done,ok:grp?4:[5,4,3,5,4,0,4][i],min,st:grp?'14:0'+(2+['ap','oi','om'].indexOf(p.id)):['09:12','10:40','18:05','12:30','08:55','','13:15'][i],place:grp?'Сільпо, Оболонський просп., 1Б':['дім','ТТ АТБ, Героїв Дніпра','дім','офіс','ТТ Фора, Йорданська','',' дім'][i],grp}});
 const MATL=[['Стандарт фото ДО/ПІСЛЯ','PDF · 3 с.','МЧ, стажери','12.12',41],['Причини OOS і що робити','Відео · 4 хв','МЧ, стажери','05.12',37],['POSM: стандарт В-І-С-А','PDF · 2 с.','МЧ, СВМ','01.12',29],['Прикасова зона','PDF · 1 с.','МЧ','01.12',18],['Як проводити сторчек','PDF · 4 с.','СВМ','20.11',6],['Польове навчання в 3 етапи','Відео · 9 хв','СВМ, тренер','20.11',5],['Програма onboarding, 4 тижні','PDF · 6 с.','СВМ, стажери','15.11',9]];
 P.learning=()=>{const t=S.ed.tab,E=S.ed;
- let h=hdr('Тести, атестація й матеріали. Мерчендайзери проходять тести й читають матеріали в додатку.',t==='mat'?B('Завантажити матеріал','ed_conf',{pri:1,act:'edDemo',icon:'upload'}):t==='tests'?B('Новий тест','ed_conf',{pri:1,act:'edDemo',icon:'plus'}):'')
- +tabs('ed.tab',[['res','Результати тестів'],['att','Атестація'],['mat','Матеріали'],['tests','Тести']],t);
+ let h=hdr('Польове навчання, тести, атестація й матеріали. Мерчендайзери проходять тести й читають матеріали в додатку.'+(role().scope==='team'?' Ви бачите лише свою команду.':''),t==='pn'||t==='res'?B('Вивантажити таблицю','ed_view',{act:'edCsv',icon:'download'}):t==='mat'?B('Завантажити матеріал','ed_conf',{pri:1,act:'edDemo',icon:'upload'}):t==='tests'?B('Новий тест','ed_conf',{pri:1,act:'edDemo',icon:'plus'}):'')
+ +tabs('ed.tab',[['pn','ПН'],['mat','Матеріали'],['res','Тести'],['att','Атестація']],t);
  const ppl=scPeople().map(p=>p.id);
- if(t==='res'){const R=TRES.filter(r=>ppl.includes(r.p.id)),cnt=R.filter(r=>r.done&&r.min>=10&&r.min<=30),g=R.filter(r=>r.grp);
-  return h+'<div class="sums"><div class="sum"><b>'+R.filter(r=>r.done).length+' з '+R.length+'</b><span>Пройшли тест тижня</span></div><div class="sum"><b>'+cnt.length+'</b><span>Зараховано</span></div><div class="sum"><b>'+R.filter(r=>r.done&&(r.min<10||r.min>30)).length+'</b><span>Не зараховано за часом</span></div><div class="sum'+(g.length?' red':'')+'"><b>'+g.length+'</b><span>Сигнал групового проходження</span></div></div>'
-  +(g.length?'<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span><b>Можливе групове проходження:</b> '+g.map(r=>short(r.p.n)).join(', ')+' почали тест з різницею до 2 хв в одній точці й дали однакові відповіді в тому самому порядку. Результат зараховано, але варто перевірити.</span></div>':'')
-  +'<section class="card"><div class="ptitle"><b>Тест тижня «Стандарт фото і POSM»</b><span class="m grow">5 питань · 30 хв · зараховується від 10 до 30 хв</span></div><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>Бал</th><th>Час</th><th>Початок</th><th>Де проходив</th><th>Статус</th><th>Сигнали</th></tr></thead><tbody>'
-  +R.map(r=>'<tr><td><b>'+esc(r.p.n)+'</b></td><td class="tnum">'+(r.done?r.ok+' з 5':'—')+'</td><td class="tnum">'+(r.done?r.min+' хв':'—')+'</td><td class="tnum">'+(r.st||'—')+'</td><td>'+esc(r.place||'—')+'</td><td>'+(!r.done?pill('out','не пройдено'):r.min<10?pill('red','не зараховано: <10 хв'):pill('ok','зараховано'))+'</td><td>'+(r.grp?pill('warn','групове?'):'')+'</td></tr>').join('')+'</tbody></table></div></section>'}
+ if(t==='pn'){const L=PNL.filter(x=>ppl.includes(x[0]));return h+'<section class="card"><div class="tw"><table><thead><tr><th>Дата</th><th>Мерчендайзер</th><th>СВМ</th><th>ТТ</th><th>Теми</th><th>Етапи</th><th>Поради МЧ</th><th>МЧ прочитав</th></tr></thead><tbody>'+L.map(x=>{const pp=person(x[0]);return '<tr><td class="tnum">'+x[1]+'</td><td><b>'+esc(pp.n)+'</b></td><td>'+esc(short(svOf(pp.sv).n))+'</td><td>'+esc(x[2])+'</td><td class="wrap">'+esc(x[3])+'</td><td class="tnum">'+x[4]+' з 3</td><td class="wrap m">'+esc(x[5])+'</td><td>'+(x[6]?pill('ok','так'):pill('warn','ще ні'))+'</td></tr>'}).join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Поради з ПН МЧ отримує в додатку: Профіль → Навчання → Поради СВМ. Тут видно, чи прочитав.</p></section>'}
+ if(t==='res'){const R=TRES.filter(r=>ppl.includes(r.p.id)),cnt=R.filter(r=>r.done),g=R.filter(r=>r.grp);
+  return h+'<div class="sums"><div class="sum"><b>'+R.filter(r=>r.done).length+' з '+R.length+'</b><span>Пройшли тест тижня</span></div><div class="sum"><b>'+R.filter(r=>!TRN_W[r.p.id]).length+'</b><span>Не були на тренінгу: тест недоступний</span></div><div class="sum'+(g.length?' red':'')+'"><b>'+g.length+'</b><span>Схоже на групове проходження</span></div></div>'
+  +(g.length?'<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span><b>Схоже на групове проходження:</b> '+g.map(r=>short(r.p.n)).join(', ')+' почали тест з різницею до 2 хв, в одній точці, і дали однакові відповіді. Тобто, ймовірно, проходили разом або списували. Результат зараховано, але варто поговорити з ними.</span></div>':'')
+  +'<section class="card"><div class="ptitle"><b>Тест тижня «Стандарт фото і POSM»</b><span class="m grow">тест після тренінгу 18.12 · 5 питань · час не обмежено · доступний лише тим, хто був на тренінгу</span></div><div class="tw"><table><thead><tr><th>Мерчендайзер</th><th>Тренінг</th><th>Бал</th><th>Час</th><th>Початок</th><th>Де проходив</th><th>Статус</th><th>Сигнали</th></tr></thead><tbody>'
+  +R.map(r=>{const was=TRN_W[r.p.id];return '<tr><td><b>'+esc(r.p.n)+'</b></td><td>'+(was?'був':'не був')+'</td><td class="tnum">'+(was&&r.done?r.ok+' з 5':'—')+'</td><td class="tnum">'+(r.done?r.min+' хв':'—')+'</td><td class="tnum">'+(r.st||'—')+'</td><td>'+esc(r.place||'—')+'</td><td>'+(!was?pill('out','тест недоступний'):!r.done?pill('warn','ще не пройшов'):pill('ok','пройдено'))+'</td><td>'+(r.grp?pill('warn','групове?'):'')+'</td></tr>'}).join('')+'</tbody></table></div></section>'}
  if(t==='att'){const sub=can('ed_submit'),conf=can('ed_conf'),rr=rkRows().filter(r=>ppl.includes(r.p.id));
-  return h+'<section class="card"><div class="ptitle"><b>Атестація 28 грудня, 10:00 · офіс</b><span class="m grow">теорія 20 питань + практика в точці з тренером</span>'+(E.appr?pill('ok','затверджено тренером'):E.sent?pill('warn','подано, чекає тренера'):pill('','список не подано'))+'</div>'
+  return h+'<section class="card"><div class="ptitle"><b>Атестація · січень 2027 · 15.01.2027 з 19:00 до 19:40</b><span class="m grow">тест відкривається в додатку лише в цей час + практика в точці з тренером</span>'+(E.appr?pill('ok','затверджено тренером'):E.sent?pill('warn','подано, чекає тренера'):pill('','список не подано'))+'</div>'
   +'<div class="tw"><table><thead><tr><th></th><th>Мерчендайзер</th><th>Команда</th><th>Рейтинг</th><th>Тести за місяць</th><th>Підказка</th></tr></thead><tbody>'
   +rr.map(r=>'<tr><td><button type="button" class="tg '+(E.att[r.p.id]?'on':'')+'" data-att="'+r.p.id+'" aria-label="Подати '+esc(r.p.n)+'"'+(sub&&!E.sent?'':' disabled')+'></button></td><td><b>'+esc(r.p.n)+'</b></td><td>'+svOf(r.p.sv).team+'</td><td>'+bandPill(r.r.band)+'</td><td class="tnum">'+(2+r.p.id.length%2)+' з 3</td><td class="m">'+(r.r.band===3?'рейтинг 3: рекомендовано':'')+'</td></tr>').join('')+'</tbody></table></div>'
   +'<div class="acts" style="margin-top:12px">'+(E.sent?'<span class="m grow">Подано '+Object.values(E.att).filter(x=>x).length+' МЧ · Ірина Коваль, 21.12</span>':'')+(sub&&!E.sent?'<button type="button" class="b pri" data-act="attSend"'+(Object.values(E.att).some(x=>x)?'':' disabled')+'>Подати список на атестацію</button>':'')+(conf&&E.sent&&!E.appr?'<button type="button" class="b pri" data-act="attOk">Затвердити список</button>':'')+'</div>'
   +'<p class="m" style="margin:10px 0 0">Список подає супервайзер, затверджує тренер. Результат атестації зберігається в картці співробітника.</p></section>'}
  if(t==='mat')return h+'<section class="card"><div class="tw"><table><thead><tr><th>Матеріал</th><th>Формат</th><th>Для кого</th><th>Оновлено</th><th>Переглядів</th></tr></thead><tbody>'+MATL.map(m=>'<tr><td><b>'+m[0]+'</b></td><td>'+m[1]+'</td><td>'+m[2]+'</td><td class="tnum">'+m[3]+'</td><td class="tnum">'+m[4]+'</td></tr>').join('')+'</tbody></table></div></section>';
- return h+'<section class="card"><div class="tw"><table><thead><tr><th>Тест</th><th>Питань</th><th>Час</th><th>Зараховується</th><th>Кому</th><th>До</th></tr></thead><tbody>'+TESTS.map(x=>'<tr><td><b>'+x.n+'</b></td><td class="tnum">'+x.q+'</td><td>30 хв</td><td>від 10 до 30 хв</td><td>'+x.who+'</td><td class="tnum">'+x.to+'</td></tr>').join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Тести проходять у додатку, без 1С. Сервер позначає підозрілі збіги: однакові відповіді, старт у межах 2 хв, одна геолокація.</p></section>'};
+ return h+'<section class="card"><div class="tw"><table><thead><tr><th>Тест</th><th>Питань</th><th>Час</th><th>Кому доступний</th><th>До</th></tr></thead><tbody>'+TESTS.map(x=>'<tr><td><b>'+x.n+'</b></td><td class="tnum">'+x.q+'</td><td>не обмежено</td><td>'+x.who+'</td><td class="tnum">'+x.to+'</td></tr>').join('')+'</tbody></table></div><p class="m" style="margin:10px 0 0">Тести проходять у додатку, без 1С. Після тесту МЧ бачить свої відповіді й правильні. Сервер позначає підозрілі збіги: однакові відповіді, старт у межах 2 хв, одна геолокація.</p></section>'};
 P.rating=()=>{const F=S.rk,t=F.tab,conf=can('rk_conf');
  const h=hdr('Рейтинг рахується з даних візитів, анкет і фото. Натисніть рядок, щоб побачити, звідки бали й де їх втрачено.','')
  +tabs('rk.tab',[['m','Мерчендайзери'],['s','Супервайзери'],['c','Показники й ваги']],t)
@@ -1213,7 +1224,7 @@ function job(name,file,params,mk,o={}){const j={id:++JID,name,file,params,mk,rol
  JOBS.unshift(j);if(o.ready)return j;
  toast('Готуємо «'+file+'». Файл зʼявиться в розділі «Вивантаження»');render();
  setTimeout(()=>{j.st='ready';if(mk){const rows=mk();j.rows=rows;j.size=Math.max(1,Math.round(csvOf(rows).length/1024))+' КБ';j.params+=' · '+fmt(rows.length-1)+' рядків'}else j.size=j.size||'—';
-  if(mk&&o.auto!==false){dlJob(j);toast('Файл «'+file+'» завантажено. Копія є у «Вивантаження»')}else toast('Файл «'+file+'» готовий. Завантажте його у «Вивантаження»');render()},1600);return j}
+  if(mk&&o.auto!==false){dlJob(j);toast('«'+file+'» збережено в папку «Завантаження» (Downloads) на цьому компʼютері. Копія — у розділі «Вивантаження»')}else toast('Файл «'+file+'» готовий. Завантажте його у «Вивантаження»');render()},1600);return j}
 function dlJob(j){if(!j.mk){toast('У демо це архів-приклад: файл не створюється');return}const rows=j.rows||j.mk();
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvOf(rows)],{type:'text/csv;charset=utf-8'}));a.download=j.file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 const fname=(b,F)=>b+'_'+perText(F).replace(/[ –.,]+/g,'-').replace(/-+$/,'')+'.csv';
@@ -1387,6 +1398,7 @@ function svImport(){const st=S.sv.imp;
   +'<div class="wsteps">'+['Файл','Перевірка питань','Налаштування анкети'].map((s,i)=>{const cur=st<2?0:1;return '<div class="'+(i===cur?'on':'')+(i<cur?' done':'')+'"><span class="num">'+(i<cur?'✓':i+1)+'</span>'+s+'</div>'}).join('')+'</div>';
  if(st===1)return h+'<label class="drop" id="svdrop"><input type="file" id="svFile" class="vh" accept=".xlsx,.xls,.csv"><span class="lg">'+ic(I.file,28)+'</span><b style="font-size:18px">Перетягніть файл анкети сюди</b><span class="m">або натисніть, щоб вибрати. Формати: .xlsx, .xls, .csv</span><span class="b pri" style="margin-top:6px">'+ic(I.upload,18)+'Вибрати файл</span></label>'
   +'<div class="foot"><span class="m">Немає файлу під рукою? <button type="button" class="lnk" data-act="svImpSample" style="display:inline-flex">Використати приклад</button></span><button type="button" class="lnk" data-act="svTpl">'+ic(I.download,16)+'Завантажити шаблон Excel</button></div>'
+  +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Як має виглядати файл</b><span class="m grow">один рядок — одне питання; так виглядає шаблон</span></div><div class="tw"><table><thead><tr><th>№</th><th>Питання</th><th>Тип відповіді</th><th>Варіанти / умова</th><th>Обовʼязкове</th></tr></thead><tbody>'+IMPQ.slice(0,4).map(q=>'<tr><td class="tnum">'+(q.r-1)+'</td><td><b>'+esc(q.t)+'</b></td><td>'+esc(q.raw)+'</td><td class="m wrap">'+esc(q.p||'—')+'</td><td>'+(q.req?'так':'ні')+'</td></tr>').join('')+'</tbody></table></div></section>'
   +'<div class="note">'+ic(I.help,18)+'<span>Колонки шаблону: №, Питання, Тип, Обов’язкове, Варіанти / ціль, Умова. Аркуш «Опис» — назва, клієнт, мета і завдання. Анкета з’явиться як чернетка — нічого не надсилається мерчендайзерам, поки ви її не опублікуєте.</span></div>';
  if(st===1.5)return h+'<section class="card center" style="padding:48px 20px"><div class="spin"></div><p><b>Читаємо «'+esc(S.sv.file)+'»</b><br><span class="m">Розпізнаємо типи питань, умови та цілі…</span></p></section>';
  const errs=IMPQ.filter(r=>r.err&&!impFixed(r)).length,warns=IMPQ.filter(r=>r.warn).length,keep=IMPQ.filter(r=>S.sv.ifx[r.r]!=='skip');
@@ -1435,14 +1447,16 @@ P.tasks=()=>{if(S.tk.k==='sv')return stPage();const f=S.tk.f;const sc=TASKS.filt
  +'</tbody></table></div></section>'};
 
 /* --- довідники --- */
+const RSN=[['Немає товару на складі ТТ',['OOS','Планограма'],1],['Є на складі, не виставлено',['OOS'],1],['Віртуальний залишок',['OOS'],0],['Немає місця на полиці',['Планограма'],1],['Магазин переставив',['Планограма'],1],['Фото заборонено в ТТ',['Планограма','OOS'],0],['ТТ зачинено на переоблік',['Пропуск'],1],['Відсутній товарознавець',['Пропуск'],0],['Аварія / немає світла',['Пропуск'],1],['Інша причина',['OOS','Пропуск','Планограма'],1]];
 P.dicts=()=>{const t=S.dc.tab;let tb='';
  if(t==='chains')tb='<thead><tr><th>Мережа</th><th>Формат</th><th>ТТ в АП</th><th>Клієнти</th><th>KAM мережі</th></tr></thead><tbody>'+CHAINS.map(c=>{const ps=POINTS.filter(p=>p.chain===c);return '<tr><td><b>'+esc(c)+'</b></td><td>'+esc((CHAIN_INFO[c]||['—'])[0])+'</td><td class="tnum">'+ps.length+'</td><td>'+[...new Set(ps.flatMap(p=>p.clients))].map(x=>'«'+x+'»').join(', ')+'</td><td>'+esc((CHAIN_INFO[c]||['','—'])[1])+'</td></tr>'}).join('');
  if(t==='points')tb='<thead><tr><th>Код</th><th>Мережа</th><th>Адреса</th><th>Місто</th><th>Координати</th><th>Геозона</th></tr></thead><tbody>'+POINTS.map(p=>'<tr tabindex="0" data-open="point:'+p.id+'"><td><b>'+p.code+'</b></td><td>'+esc(p.chain)+'</td><td class="wrap">'+esc(p.addr)+'</td><td>'+esc(p.city)+'</td><td class="tnum">'+p.lat+', '+p.lng+'</td><td>'+p.zone+' м</td></tr>').join('');
  if(t==='sku')tb='<thead><tr><th>Код</th><th>SKU</th><th>Бренд</th><th>Ціль фейсингів</th><th>Рекомендована ціна</th></tr></thead><tbody>'+SKU.map(s=>'<tr><td class="tnum">'+s[0]+'</td><td><b>'+esc(s[1])+'</b></td><td>«'+esc(s[2])+'»</td><td class="tnum">'+s[3]+'</td><td class="tnum">'+fmt(s[4],2)+' грн</td></tr>').join('');
  if(t==='clients')tb='<thead><tr><th>Клієнт</th><th>Категорія</th><th>SKU</th><th>ТТ</th><th>Анкета</th><th>Контакт</th></tr></thead><tbody>'+CLIENTS.map(c=>'<tr><td><b>«'+esc(c)+'»</b></td><td>'+esc((CL_INFO[c]||['—'])[0])+'</td><td class="tnum">'+SKU.filter(s=>s[2]===c).length+'</td><td class="tnum">'+POINTS.filter(p=>p.clients.includes(c)).length+'</td><td>'+esc((SURVEYS.find(s=>s.client===c)||{n:'—'}).n)+'</td><td>'+esc((CL_INFO[c]||['','—'])[1])+'</td></tr>').join('');
- const L={chains:'мережу',points:'точку',sku:'SKU',clients:'клієнта'};
+ if(t==='rsn')tb='<thead><tr><th>Причина</th><th>Де використовується</th><th>Потрібне фото</th></tr></thead><tbody>'+RSN.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+r[1].map(x=>pill('',x)).join(' ')+'</td><td>'+(r[2]?'так':'ні')+'</td></tr>').join('');
+ const L={chains:'мережу',points:'точку',sku:'SKU',clients:'клієнта',rsn:'причину'};
  return hdr('Спільні довідники: з ними звіряється АП під час завантаження',B('Додати '+L[t],t==='points'?'ap_edit':'dc',{pri:1,act:'dictAdd',icon:'plus'}))
- +tabs('dc.tab',[['chains','Мережі'],['points','Торгові точки'],['sku','SKU'],['clients','Клієнти']],t)
+ +tabs('dc.tab',[['chains','Мережі'],['points','Торгові точки'],['sku','SKU'],['clients','Клієнти'],['rsn','Причини']],t)+(t==='rsn'?'<div class="note" style="margin-bottom:12px">'+ic(I.help,18)+'<span>Один список причин для OOS, пропуску візиту й планограми. Позначте, де причина показується мерчендайзеру.</span></div>':'')
  +'<section class="card"><div class="tw"><table>'+tb+'</tbody></table></div></section>'};
 
 /* --- користувачі й ролі --- */
@@ -1619,7 +1633,7 @@ function renderSide(){const n=window.FB?FB.count():0;const late=TASKS.filter(t=>
 function renderTop(){const r=role(),nav=NAV.find(x=>x[0]===S.page);
  $('top').innerHTML='<button type="button" class="ib menu-btn" data-act="menu" aria-label="Меню">'+ic(I.menu)+'</button>'
  +'<div class="tt"><h1>'+(nav?nav[1]:'')+'</h1><small>'+dateOf(0).toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</small></div>'
- +'<label class="srch">'+ic(I.search,18)+'<input id="gq" type="search" placeholder="Пошук точки або адреси" aria-label="Пошук точки або адреси"></label>'
+ +'<label class="srch" style="position:relative">'+ic(I.search,18)+'<input id="gq" type="search" autocomplete="off" placeholder="Пошук точки або адреси" aria-label="Пошук точки або адреси"><div id="gqd" class="gqd"></div></label>'
  +'<label class="viewas">Переглянути як <select id="viewAs" aria-label="Переглянути як">'+ROLES.filter(x=>x.site!=='none').map(x=>'<option value="'+x.id+'"'+(x.id===S.role?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></label>'
  +'<button type="button" class="ib" data-act="bell" aria-label="Сповіщення">'+ic(I.bell)+'<span class="dot"></span></button>'
  +'<button type="button" class="ib" data-act="theme" aria-label="'+(dark()?'Денна тема':'Темна тема')+'">'+ic(dark()?I.sun:I.moon)+'</button>'
@@ -1643,6 +1657,7 @@ function closeMenu(){$('side').classList.remove('on');if(!drawFn)$('dim').classL
 /* ============ actions ============ */
 const pointDraft=p=>({...p,tab:'data',clients:[...p.clients],dd:p.days.map((x,i)=>x?String(i):null).filter(x=>x!==null)});
 const ACT={
+ edCsv(){const pn=S.ed.tab==='pn',ppl=scPeople().map(p=>p.id);job(pn?'Польове навчання':'Результати тестів',pn?'ПН.csv':'Тести.csv',pn?'Польові навчання з темами й порадами':'Тест після тренінгу 18.12',()=>pn?[['Дата','МЧ','СВМ','ТТ','Теми','Етапи','Поради','Прочитав']].concat(PNL.filter(x=>ppl.includes(x[0])).map(x=>[x[1]+'.2026',person(x[0]).n,svOf(person(x[0]).sv).n,x[2],x[3],x[4],x[5],x[6]?'так':'ні'])):[['МЧ','Тренінг','Бал','Хв','Початок','Де','Групове']].concat(TRES.filter(r=>ppl.includes(r.p.id)).map(r=>[r.p.n,TRN_W[r.p.id]?'був':'не був',r.done?r.ok:'',r.min||'',r.st,r.place,r.grp?'так':''])))},
  stNew(){const v=VISITS.find(x=>x.id===D.id);const tx=String(D.cmt||'').trim();if(!tx){toast('Напишіть, що виправити');const ta=$('drawer').querySelector('textarea');if(ta)ta.focus();return}STASKS.unshift({id:STASKS.length+100,pt:v.p.code,m:v.m,sv:v.sv,t:tx,at:dlabel(0)+'.2026',st:'new',ans:null,dis:'',hist:[]});D.cmt='';redraw();render();toast('Задачу поставлено. МЧ побачить її на наступному візиті в цю ТТ')},
  stLike(){const t=STASKS.find(x=>x.id===D.id);t.st='like';redraw();render();toast('👍 Задачу закрито, у МЧ вона більше не висвічується')},
  stDis(){const t=STASKS.find(x=>x.id===D.id);const tx=String(D.cmt||'').trim();if(!tx){toast('Напишіть, що не так і що доробити');return}t.st='dis';t.dis=tx;D.cmt='';redraw();render();toast('👎 Задача лишається у МЧ з вашим коментарем')},
@@ -1682,7 +1697,7 @@ const ACT={
  rmChart(t,d){S.saved.splice(+d.i,1);render();toast('Графік прибрано')},
  toViol(){S.pf.per=S.f.per;S.pf.from=S.f.from;S.pf.to=S.f.to;S.pf.viol=true;S.pf.chain=S.f.chain;S.pf.sv=S.f.sv;S.pf.m=S.f.m;go('planfact')},
  exportAP(){job('АП','АП_v'+APV+'.csv','Адресна програма, версія '+APV,()=>apCsv())},
- addPoint(){D={id:0,code:'TT-03'+String(POINTS.length+10).padStart(2,'0'),chain:'АТБ',addr:'',city:'Київ',clients:['Морошка'],m:scPeople()[0]?scPeople()[0].id:'om',dd:['0','2','4'],min:25,st:'n',zone:150,lat:'',lng:'',contact:'',phone:'',hours:'08:00–22:00',note:'',tab:'data'};openDrawer(pointDrawer)},
+ addPoint(){D={id:0,code:'TT03'+String(POINTS.length+10).padStart(2,'0'),chain:'АТБ',addr:'',city:'Київ',clients:['Морошка'],m:scPeople()[0]?scPeople()[0].id:'om',dd:['0','2','4'],min:25,st:'n',zone:150,lat:'',lng:'',contact:'',phone:'',hours:'08:00–22:00',note:'',tab:'data'};openDrawer(pointDrawer)},
  savePoint(){if(!String(D.addr).trim()){toast('Вкажіть адресу');return}if(D.id){const o=POINTS.find(p=>p.id===D.id),ch=[];[['addr','Адреса'],['lat','Широта'],['lng','Довгота'],['zone','Геозона'],['contact','Контакт'],['phone','Телефон'],['hours','Години роботи'],['chan','Канал'],['ccode','Код ТТ замовника'],['min','Хв у ТТ'],['m','Мерчендайзер']].forEach(([k,n])=>{if(String(o[k]??'')!==String(D[k]??''))ch.push(n+': '+(k==='m'?person(o[k]).n:o[k]||'—')+' → '+(k==='m'?person(D[k]).n:D[k]||'—'))});if(ch.length)D.hist=[...(o.hist||[]),[dlabel(0)+'.2026',role().who,ch.join('; ')]]}if(!D.clients.length){toast('Оберіть хоча б одного клієнта');return}if(!D.dd.length){toast('Оберіть хоча б один день візиту');return}
   const days=WD.map((_,i)=>D.dd.includes(String(i)));const rec={...D,days,min:+D.min||20,zone:+D.zone};delete rec.dd;
   if(D.id){const i=POINTS.findIndex(p=>p.id===D.id);POINTS[i]={...POINTS[i],...rec};toast('Збережено. '+person(rec.m).n+' отримає оновлення під час синхронізації')}
@@ -1702,9 +1717,9 @@ const ACT={
  wz3(){if(left('err'))return;S.ap.wiz=3;render();window.scrollTo(0,0)},
  wzPub(){APV++;
   VERSIONS.unshift({v:APV,who:role().who||'Олена Савчук',when:'20.12.2026, '+new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),add:12,chg:5,del:2,note:'Завантажено з Excel',file:S.ap.file});
-  NEWPTS.forEach((r,i)=>{if(POINTS.some(p=>p.code===r[0]))return;POINTS.push({id:100+i,code:r[0],chain:r[0]==='TT-0233'&&S.ap.fx[2]?S.ap.fx[2]:r[1],addr:r[0]==='TT-0236'&&S.ap.fx[3]?S.ap.fx[3]:r[2],city:r[3],clients:[...r[4]].map(x=>CL_L[x]),m:r[0]==='TT-0231'&&S.ap.fx[1]?S.ap.fx[1]:r[5],days:WD.map((_,j)=>(i+j)%3===0),min:25,st:'n',zone:150,lat:'50.4'+(300+i*17),lng:'30.5'+(100+i*13)})});
+  NEWPTS.forEach((r,i)=>{if(POINTS.some(p=>p.code===r[0]))return;POINTS.push({id:100+i,code:r[0],chain:r[0]==='TT0233'&&S.ap.fx[2]?S.ap.fx[2]:r[1],addr:r[0]==='TT0236'&&S.ap.fx[3]?S.ap.fx[3]:r[2],city:r[3],clients:[...r[4]].map(x=>CL_L[x]),m:r[0]==='TT0231'&&S.ap.fx[1]?S.ap.fx[1]:r[5],days:WD.map((_,j)=>(i+j)%3===0),min:25,st:'n',zone:150,lat:'50.4'+(300+i*17),lng:'30.5'+(100+i*13)})});
   POINTS=POINTS.filter(p=>!DEL.some(x=>x[0]===p.code));
-  const q=POINTS.find(p=>p.code==='TT-0115');if(q)q.min=45;const w=POINTS.find(p=>p.code==='TT-0107');if(w)w.m='nb';
+  const q=POINTS.find(p=>p.code==='TT0115');if(q)q.min=45;const w=POINTS.find(p=>p.code==='TT0107');if(w)w.m='nb';
   S.ap.wiz=4;render();window.scrollTo(0,0)},
  rollback(t,d){const v=+d.v;ask('Відкотити до версії '+v+'?','Буде створено нову версію v'+(APV+1)+' з вмістом v'+v+'. Мерчендайзери отримають зміни під час наступної синхронізації. Поточна версія залишиться в історії.','Відкотити',()=>{APV++;VERSIONS.unshift({v:APV,who:role().who||'—',when:'20.12.2026, '+new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),add:0,chg:3,del:0,note:'Відкат до v'+v,file:'—'});render();toast('Версія '+v+' відновлена як v'+APV)})},
  exportPF(){const F={...S.pf};job('План / факт',fname('План-факт',F),'План / факт з контролем · '+fdesc(F),()=>pfRows(F))},
@@ -1832,7 +1847,7 @@ document.addEventListener('click',e=>{
  if(d.open){const [k,id]=d.open.split(':');
   if(k==='visit'){D={id:+id,cmt:''};openDrawer(visitDrawer)}
   if(k==='stask'){D={id:+id,cmt:''};openDrawer(stDrawer)}
-  if(k==='point'){D=pointDraft(POINTS.find(p=>p.id===+id));openDrawer(pointDrawer)}
+  if(k==='point'){const g=$('gqd');if(g)g.classList.remove('on');D=pointDraft(POINTS.find(p=>p.id===+id));openDrawer(pointDrawer)}
   if(k==='task'){D={id:+id};openDrawer(taskDrawer)}
   if(k==='user'){const u=USERS.find(u=>u.id===+id);D={...u,dev:[...(u.dev||[])],hist:[...(u.hist||[])],tab:'prof'};openDrawer(userDrawer)}
   return}
@@ -1903,6 +1918,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.aqc){AQS[d.aqc]=AQS[d.aqc]||{};AQS[d.aqc].c=t.value;return}
  if(d.rkw!==undefined&&t.type==='range'){RK.m[+d.rkw][1]=+t.value;const n=document.querySelector('input[type=number][data-rkw="'+d.rkw+'"]');if(n)n.value=t.value;const sm=$('rksum');if(sm){const tw=sum(RK.m.map(x=>+x[1]||0));sm.textContent=tw+'%';sm.className=tw<100||tw>RK.cap?'down':'up';const hh=$('rksumh');if(hh)hh.textContent=rkSumHint(tw);const sb=document.querySelector('[data-act="rkSave"]');if(sb)sb.disabled=!(tw>=100&&tw<=RK.cap)}return}
  if(t.id==='apQ'){S.ap.q=t.value;$('apT').innerHTML=apTable();return}
+ if(t.id==='gq'){const q=t.value.trim().toLowerCase(),d=$('gqd');if(q.length<2){d.classList.remove('on');return}const L=POINTS.filter(p=>ptInScope(p)&&(p.code+' '+p.chain+' '+p.addr+' '+p.city).toLowerCase().includes(q)).slice(0,6);d.innerHTML=L.length?L.map(p=>'<button type="button" data-open="point:'+p.id+'"><b>'+esc(p.chain)+'</b> '+esc(p.addr)+'<span class="m">'+p.code+' · '+esc(p.city)+'</span></button>').join('')+'<span class="m" style="padding:6px 12px;display:block">Enter — усі результати в адресній програмі</span>':'<span class="m" style="padding:10px 12px;display:block">Нічого не знайдено</span>';d.classList.add('on');return}
  if(t.id==='wzAddr'){S.ap.addr=t.value;return}
  if(t.id==='fbn'){S.name=t.value;persist();const a=$('send');if(a)a.href=formUrl();return}
  if(d.d!==undefined&&t.tagName!=='SELECT'){D[d.d]=t.type==='number'?t.value:t.value;return}
