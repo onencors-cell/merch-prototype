@@ -385,7 +385,7 @@ login:()=>`<div class="login"><div class="logo">${I.logo}</div><h2>Добрий 
  <div class="row" style="margin:12px 4px 14px;justify-content:space-between"><span class="m">Запам'ятати мене</span><span class="tg on"></span></div>
  <button class="btn" data-act="login">Увійти</button>
  <div class="demo"><span class="m">Демо: увійти як</span><div class="seg">${[['mch','Мерчендайзер'],['svm','Супервайзер']].map(r=>'<button data-asrole="'+r[0]+'" class="'+(S.role===r[0]?'on':'')+'">'+r[1]+'</button>').join('')}</div></div>
- <p class="m center" style="margin-top:auto;padding-top:20px">Забули пароль? Зверніться до супервайзера.<br>Роль і доступ видає адміністратор на сайті.</p></div>`,
+ <p class="m center" style="margin-top:auto;padding-top:20px"><button class="lnk" data-act="forgot" style="font-weight:700">Забули пароль?</button><br>Роль і доступ видає адміністратор на сайті.</p></div>`,
 today:()=>{const d=STORES.filter(s=>s.st==='done').length,nx=nextStore();return `
  <div class="hd"><div class="av">ОМ</div><div style="flex:1"><small>Пʼятниця, 20 грудня</small><h2 style="font-size:20px">Привіт, Ольго</h2></div><button class="ib" data-go="tasks" aria-label="Сповіщення">${I.bell}</button></div>
  ${nx?'<button class="card acc nextc" data-store="'+nx.id+'"><span class="m">Наступна точка · №'+(STORES.indexOf(nx)+1)+' у маршруті</span><div class="big" style="font-size:24px;margin-top:4px">'+nx.n+'</div><div class="m">'+nx.a+' · '+nx.d+'</div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="m">Маршрут: '+d+' з '+STORES.length+'</span><span class="gobtn">Відкрити '+I.go+'</span></div><div class="bar8"><i style="width:'+d/STORES.length*100+'%"></i></div></button>':'<div class="card acc"><div class="big">Маршрут виконано</div></div>'}
@@ -734,6 +734,8 @@ document.addEventListener('click',e=>{
  else if(A==='ntfsend'){closeSheet();toast('Повідомлення в додатку СВМ (демо)')}
  else if(A==='noscl'){sheet('<h3 style="margin:0 0 8px">ТТ без сторчеку цього місяця</h3><div class="card list">'+TEAM.flatMap(t=>t.r.slice(3,5).map(r=>[r[0],t.n])).slice(0,6).map(x=>'<div class="li"><span style="flex:1"><b>'+x[0]+'</b><span class="m" style="display:block">МЧ '+x[1]+'</span></span></div>').join('')+'</div><button class="btn" style="margin-top:12px" data-act="close">Зрозуміло</button>')}
  else if(A==='intern'){go('diary')}
+ else if(A==='forgot'){sheet('<h3 style="margin:0 0 6px">Забули пароль?</h3><p class="m" style="margin:0 0 12px">Надішлемо запит адміністратору. Він скине пароль і надішле вам посилання у Viber чи Telegram. Старий пароль після цього не діятиме.</p><button class="btn" data-act="forgotok">Надіслати запит</button><button class="btn ghost" data-act="close">Скасувати</button>')}
+ else if(A==='forgotok'){closeSheet();toast('Запит надіслано адміністратору')}
  else if(A==='tint'){const t=TEAM[S.mi];t.intern=!t.intern;if(S.mi===0)INTERN.on=t.intern;render(true);toast(t.intern?t.n+': статус стажера, щоденник зʼявиться в додатку':t.n+': статус стажера знято')}
  else if(A==='dwk'){S.dw=S.dw===+d.w?null:+d.w;render(true)}
  else if(A==='tsub'){const ok=TQ.filter((q,i)=>S.test.a[i]===q[2]).length,min=Math.max(1,Math.round((Date.now()-S.test.start)/60000))+11;S.test.res={ok,min,cnt:true};S.ltab='trn';go('learn');toast('Тест завершено: '+ok+' з '+TQ.length)}
