@@ -685,7 +685,7 @@ function mkQ(type,x){return {id:++QID,t:DEFT[type],type,req:type!=='text',view:V
 const Q=(t,type,x)=>mkQ(type,{t,...(x||{})});
 const tg0=x=>({mode:'chains',chains:[],pts:[],merch:[],teams:[],from:isoOf(-2),to:isoOf(-32),rec:'visit',days:['0','2','4'],tw:false,t1:'09:00',t2:'13:00',...(x||{})});
 const SURVEYS=[
- {id:1,n:'Стандарт «Морошка»',client:'Морошка',goal:'Щовізитна перевірка викладки води: планограма, наявність, частка полиці не менше 40%, ціна.',task:'Зробіть фото ДО, наведіть порядок на полиці, заповніть анкету і зробіть фото ПІСЛЯ.',ver:4,st:'active',resp:1284,upd:'12.12.2026',
+ {id:1,n:'Стандарт «Морошка»',client:'Морошка',goal:'Щовізитна перевірка викладки води: планограма, наявність, частка полиці не менше 40%, ціна.',task:'Наведіть порядок на полиці, заповніть анкету і зробіть фото ПІСЛЯ.',ver:4,st:'active',resp:1284,upd:'12.12.2026',
   tg:tg0({chains:['АТБ','Сільпо','Novus','Фора','METRO'],from:'2026-12-01',to:'2026-12-31'}),
   q:[Q('Викладка відповідає планограмі?','yn'),Q('Чому не відповідає?','one',{opts:['Немає місця','Немає товару','Заборона адміністрації ТТ'],cond:[0,'Ні']}),Q('Наявність SKU на полиці','oos'),
      Q('Частка полиці «Морошка»','goal',{target:40,a:'Наші фейсинги',b:'Усього фейсингів води на полиці'}),Q('Фейсинги «Морошка н/г 0,5 л»','goal',{gk:'num',target:6,a:'Фейсингів на полиці',b:''}),
@@ -896,7 +896,7 @@ function fbar(ns,fields){const F=S[ns];let h='<div class="fbar">';const selF=(ke
   if(k==='br'&&fOk('br'))h+=selF(ns+'.br','Усі філії',BRANCHES,F.br);
   if(k==='proj')h+=selF(ns+'.proj','Усі проєкти',PROJECTS.filter(p=>scClients().includes(p.c)&&(!F.client||p.c===F.client)).map(p=>[p.id,p.n]),F.proj);
   if(k==='st')h+=selF(ns+'.st','Усі статуси',Object.entries(VST).map(([a,b])=>[a,b[1]]),F.st);
-  if(k==='type')h+=selF(ns+'.type','Усі типи фото',[['ДО','ДО'],['ПІСЛЯ','ПІСЛЯ'],['Анкета','До питань анкет'],['Промо','Промо'],['Порушення','Порушення']],F.type);
+  if(k==='type')h+=selF(ns+'.type','Усі типи фото',[['ПІСЛЯ','ПІСЛЯ'],['Анкета','До питань анкет'],['Промо','Промо'],['Порушення','Порушення']],F.type);
   if(k==='viol')h+='<button type="button" class="b" data-act="toggleViol" aria-pressed="'+F.viol+'"><span class="tg '+(F.viol?'on':'')+'"></span>Лише з порушеннями</button>';
   if(k==='last')h+='<button type="button" class="b" data-act="toggleLast" aria-pressed="'+F.last+'"><span class="tg '+(F.last?'on':'')+'"></span>Лише останній візит у ТТ</button>';
  });
@@ -1155,7 +1155,7 @@ function merchTable(vs){const ppl=scPeople().filter(p=>!S.pf.sv||p.sv===S.pf.sv)
 /* --- фото --- */
 function photoItems(F){const out=[];const cl=role().scope==='brands';
  visitsFor({...F,client:cl?MY.brand:F.client}).filter(isFact).sort((a,b)=>a.dk-b.dk||b.ci-a.ci).forEach(v=>{
-  const types=['ДО','ПІСЛЯ'];if(v.seed%4===0)types.push('Промо');if(v.oos>8||v.flags.length)types.push('Порушення');
+  const types=['ПІСЛЯ'];if(v.seed%4===0)types.push('Промо');if(v.oos>8||v.flags.length)types.push('Порушення');
   types.forEach((t,i)=>{if(!F.type||F.type===t)out.push({v,t,i,k:v.id+':'+i})});
   if(!F.type||F.type==='Анкета')ansFor(v).forEach((x,j)=>{if(x.ph&&(!cl||x.o.client===MY.brand))out.push({v,t:'Анкета',i:10+j,x,k:v.id+':q'+x.q.id})})});
  return out}
@@ -1685,7 +1685,7 @@ const dtabs=opts=>'<div class="tabs" role="tablist" style="margin-top:-4px">'+op
 function visitDrawer(){const v=VISITS.find(x=>x.id===D.id);const p=v.p;const fact=isFact(v);
  const hasPh=fact,ans=fact?[['Планограма',v.seed%5?'Так':'Ні · немає місця на полиці'],['OOS',v.oos>8?'2 SKU · немає на складі':v.oos>3?'1 SKU · не виставлено':'Усе в наявності'],['Фейсинги «Морошка 0,5 л»',(4+v.seed%3)+' з цілі 6'],['Ціна «Морошка 1,5 л»',fmt(28+v.seed%4+0.9,2)+' грн'],['Промо-цінник',v.seed%4===0?'Є':'Немає']]:[];
  const t=v.ci,dd=v.dur||0;
- const steps=fact?[['Чек-ін',t,(v.flags.includes('geo')?'поза геозоною, ':'у геозоні, ')+fmt(v.dist)+' м'],['Фото ДО',t+2,'3 фото'],['Анкета',t+Math.round(dd*.35),'5 відповідей'],['Фото ПІСЛЯ',t+Math.max(3,dd-3),'2 фото'],['Чек-аут',v.co,dd+' хв у точці']]:[];
+ const steps=fact?[['Чек-ін',t,(v.flags.includes('geo')?'поза геозоною, ':'у геозоні, ')+fmt(v.dist)+' м'],['Анкета',t+Math.round(dd*.35),'5 відповідей'],['Фото ПІСЛЯ',t+Math.max(3,dd-3),'2 фото'],['Чек-аут',v.co,dd+' хв у точці']]:[];
  
  return dhead(dfull(v.dk)+(showPeople()?' · '+esc(person(v.m).n):''),v.chain+', '+esc(p.addr))
  +'<div class="pills" style="margin-bottom:12px">'+pill(VST[v.st][0],VST[v.st][1])+v.flags.map(f=>pill('red',FLAG[f])).join('')+'</div>'
@@ -1694,7 +1694,7 @@ function visitDrawer(){const v=VISITS.find(x=>x.id===D.id);const p=v.p;const fac
   :'<div class="card">'+((v.st==='skip'||v.st==='moved')?'<b>Причина пропуску</b><p class="m" style="margin:4px 0 0">'+esc(v.reason)+'</p>':v.st==='plan'?'<b>Візит заплановано на '+tm(v.plan)+'</b><p class="m" style="margin:4px 0 0">Мерчендайзер ще не дістався точки.</p>':'<b>Мерчендайзер не відмітився і не вказав причину</b><p class="m" style="margin:4px 0 0">Плановий час '+tm(v.plan)+'. Автоматично позначено як порушення.</p>')+'</div>')
  +(fact?'<div class="dsec"><h4>Контроль візиту</h4><div class="card"><dl class="kv" style="margin:0"><dt>Тип візиту</dt><dd>'+VT[v.vt][1]+'</dd><dt>Черговість</dt><dd>за планом '+(v.op||'—')+', фактично '+v.of+'</dd><dt>Тривалість</dt><dd>'+v.dur+' хв з '+v.pdur+' за планом</dd><dt>Фото на старті</dt><dd'+(v.flags.includes('ptime')?' class="down"':'')+'>'+tm(v.ps)+' · '+dmin(v.ps,v.ci)+' від чек-іну</dd><dt>Фото в кінці</dt><dd>'+tm(v.pe)+'</dd><dt>Відстань від ТТ</dt><dd>на старті '+fmt(v.dist)+' м, у кінці '+fmt(v.dist2)+' м</dd><dt>Дорога</dt><dd>'+(v.road!=null?v.road+' хв від попередньої ТТ':'перша точка дня')+'</dd><dt>Ставка МЧ</dt><dd>'+fmt(FTE[v.m]||1,2)+' · '+perMonth(v.m)+' візитів на місяць</dd></dl></div></div>':'')
  +'<div class="dsec"><h4>Геолокація</h4>'+mapSVG(v)+'</div>'
- +(hasPh?'<div class="dsec"><h4>Фото ДО</h4><div class="photos">'+[0,1,2].map(i=>photo(v.seed+i,true,capOf(v,2))).join('')+'</div></div><div class="dsec"><h4>Фото ПІСЛЯ</h4><div class="photos">'+[0,1].map(i=>photo(v.seed+i+3,false,capOf(v,dd-3))).join('')+'</div></div>'
+ +(hasPh?(v.seed%4===0?'<div class="dsec"><h4>Задача «Промо-стійка»: фото ДО і ПІСЛЯ</h4><div class="cmp"><div><b>ДО</b>'+photo(v.seed,true,capOf(v,2))+'</div><div><b>ПІСЛЯ</b>'+photo(v.seed+5,false,capOf(v,dd-4))+'</div></div></div>':'')+'<div class="dsec"><h4>Фото ПІСЛЯ</h4><div class="photos">'+[0,1].map(i=>photo(v.seed+i+3,false,capOf(v,dd-3))).join('')+'</div></div>'
   +(()=>{const AR=ansFor(v).filter(x=>role().scope!=='brands'||x.o.client===MY.brand);if(!AR.length)return '<div class="dsec"><h4>Анкета · Стандарт «Морошка»</h4><div class="card"><dl class="kv" style="margin:0">'+ans.map(a=>'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>').join('')+'</dl></div></div>';
    return [...new Set(AR.map(x=>x.o))].map(o=>'<div class="dsec"><h4>Анкета · '+esc(o.n)+'</h4><div class="card"><dl class="kv" style="margin:0">'+AR.filter(x=>x.o===o).map(x=>'<dt>'+esc(x.q.t)+'</dt><dd>'+esc(x.fact)+(x.ok===false?' '+pill('red','ціль '+esc(x.exp)):'')+(x.cm?'<span class="m" style="display:block">'+esc(x.cm)+'</span>':'')+'</dd>').join('')+'</dl></div></div>').join('')})():'')
  +(fact&&can('st_view')?'<div class="dsec"><h4>Задачі від СВМ на цю ТТ</h4>'+(()=>{const L=STASKS.filter(t=>t.pt===v.p.code);return (L.length?L.map(t=>'<button type="button" class="card row" data-open="stask:'+t.id+'" style="width:100%;text-align:left;margin-top:6px"><span class="grow"><b>'+esc(t.t)+'</b><span class="m" style="display:block">'+t.at+' · '+esc(svOf(t.sv).n)+'</span></span>'+pill(STS[t.st][0],STS[t.st][1])+'</button>').join(''):'<div class="card m">Задач немає. Візит зараховано, перевіряти й приймати його не потрібно.</div>')})()
@@ -1771,7 +1771,7 @@ function settingsDrawer(){return dhead('Кабінет агентства','На
  +'<div class="row" style="min-height:44px;border-top:1px solid var(--line)"><span class="grow"><b>Сповіщення про порушення</b></span><button type="button" class="tg on" data-tgl="1" aria-label="Сповіщення про порушення"></button></div></div>'
  +'<div class="card" style="margin-top:10px"><dl class="kv" style="margin:0"><dt>Мова інтерфейсу</dt><dd>Українська</dd><dt>Часовий пояс</dt><dd>Київ (UTC+2)</dd><dt>Короткий візит</dt><dd>менше 10 хв</dd><dt>Геозона за замовчуванням</dt><dd>300 м; свій радіус для мережі — у «Довідниках»</dd><dt>Ранкова синхронізація</dt><dd>07:00</dd></dl></div>'
  +'<div class="dfoot"><button type="button" class="b pri" data-act="closeDr">Готово</button></div>'}
-function helpDrawer(){const st=[['Менеджер завантажує АП','Excel → перевірка → виправлення → «Опублікувати».'],['Сервер будує маршрути','Розподіляє точки по мерчендайзерах і днях, зберігає версії.'],['Мерчендайзер працює в додатку','Чек-ін у геозоні → фото ДО → анкета → фото ПІСЛЯ → чек-аут.'],['Сервер позначає порушення','Поза геозоною, короткий візит, підміна GPS, пропуск без причини.'],['Супервайзер перевіряє','Ставить задачі на ТТ, перевіряє виправлення й ставить 👍 або 👎.'],['Сайт показує результат','Огляд, план / факт, фотозвіти, анкети, вивантаження в Excel.']];
+function helpDrawer(){const st=[['Менеджер завантажує АП','Excel → перевірка → виправлення → «Опублікувати».'],['Сервер будує маршрути','Розподіляє точки по мерчендайзерах і днях, зберігає версії.'],['Мерчендайзер працює в додатку','Чек-ін у геозоні → анкета → фото ПІСЛЯ → чек-аут. Фото ДО — лише в задачах, де воно потрібне.'],['Сервер позначає порушення','Поза геозоною, короткий візит, підміна GPS, пропуск без причини.'],['Супервайзер перевіряє','Ставить задачі на ТТ, перевіряє виправлення й ставить 👍 або 👎.'],['Сайт показує результат','Огляд, план / факт, фотозвіти, анкети, вивантаження в Excel.']];
  return dhead('Довідка','Як це працює')+'<ol class="tl">'+st.map((s,i)=>'<li class="done"><span class="num">'+(i+1)+'</span><div><b>'+s[0]+'</b><span class="m">'+s[1]+'</span></div></li>').join('')+'</ol>'
  +'<div class="note">'+ic(I.msg,18)+'<span>Це макет для обговорення: дані вигадані, файли не створюються. Кнопка «Відгук» внизу праворуч — щоб сказати, що так, а що ні.</span></div>'
  +'<div class="dfoot"><button type="button" class="b pri" data-act="closeDr">Зрозуміло</button></div>'}
@@ -1784,7 +1784,7 @@ function ask(title,text,ok,fn,danger){mFn=fn;openModal('<h3>'+title+'</h3><p cla
 let viewList=[],viewIdx=0;
 function photoViewer(){const v=VISITS.find(x=>x.id===viewList[viewIdx]);
  openModal('<div class="row" style="margin-bottom:12px"><div class="grow"><h3>'+v.chain+', '+esc(v.p.addr)+'</h3><span class="m">'+dfull(v.dk)+' · '+v.clients.filter(c=>role().scope!=='brands'||c===MY.brand).map(c=>'«'+c+'»').join(', ')+(showPeople()?' · '+esc(person(v.m).n):'')+'</span></div><button type="button" class="ib" data-act="mClose" aria-label="Закрити">'+ic(I.x,18)+'</button></div>'
- +'<div class="cmp"><div><b>ДО</b> <span class="m">'+tm(v.ci+2)+'</span><div style="margin-top:6px">'+photo(v.seed,true,capOf(v,2))+'</div></div><div><b>ПІСЛЯ</b> <span class="m">'+tm(v.co-3)+'</span><div style="margin-top:6px">'+photo(v.seed+1,false,capOf(v,v.dur-3))+'</div></div></div>'
+ +'<div><b>ПІСЛЯ</b> <span class="m">'+tm(v.co-3)+'</span><div style="margin-top:6px;max-width:560px">'+photo(v.seed+1,false,capOf(v,v.dur-3))+'</div></div>'
  +'<div class="pills" style="margin-top:12px">'+pill('','OOS '+fmt(v.oos,1)+'%')+pill('','Планограма: '+(v.seed%5?'так':'ні'))+(v.seed%4===0?pill('green','Промо-цінник'):'')+(showPeople()?v.flags.map(f=>pill('red',FLAG[f])).join(''):'')+'</div>'
  +'<div class="acts" style="justify-content:space-between;margin-top:16px"><div class="acts"><button type="button" class="b" data-act="phPrev"'+(viewIdx?'':' disabled')+'>'+ic(I.back,18)+'Попереднє</button><button type="button" class="b" data-act="phNext"'+(viewIdx<viewList.length-1?'':' disabled')+'>Наступне'+ic(I.next,18)+'</button></div>'+B('Завантажити','ph_export',{pri:1,act:'exportOne',icon:'download'})+'</div>',true)}
 
@@ -1959,7 +1959,7 @@ const ACT={
  verdict(t,d){const v=VISITS.find(x=>x.id===D.id);if(d.v==='ret'&&!String(D.cmt||'').trim()){toast('Напишіть, що виправити');const ta=$('drawer').querySelector('textarea');if(ta)ta.focus();return}v.verdict=d.v;v.comment=D.cmt;redraw();render();toast(d.v==='ok'?'Візит прийнято':'Візит повернуто мерчендайзеру з коментарем')},
  viewPhoto(t,d){const it=photoItems(S.ph);viewList=[...new Set(it.map(x=>x.v.id))];viewIdx=Math.max(0,viewList.indexOf(+d.id));photoViewer()},
  phPrev(){if(viewIdx>0){viewIdx--;photoViewer()}},phNext(){if(viewIdx<viewList.length-1){viewIdx++;photoViewer()}},
- exportOne(){toast('Фото ДО і ПІСЛЯ збережено в архів')},
+ exportOne(){toast('Фото збережено в архів')},
  exportPh(){const n=photoItems(S.ph).length;job('Фото',fname('Фото',S.ph).replace('.csv','.zip'),fmt(n)+' фото · '+fdesc(S.ph),null,{size:fmt(n*1.8,0)+' МБ'})},
  shareLink(){const url='https://merch.agency.ua/r/'+(S.ph.client||MY.brand).toLowerCase().replace(/[^a-zа-яіїєґ]/gi,'')+'-'+(hash(JSON.stringify(S.ph))%9000+1000);
   openModal('<h3>Посилання для клієнта</h3><p class="m" style="margin:0 0 12px">Клієнт побачить лише фото за поточними фільтрами, без людей і чек-інів. Вхід не потрібен.</p><label class="field" style="margin:0"><span>Посилання</span><input id="shUrl" readonly value="'+esc(url)+'"></label><div class="field"><span>Діє</span>'+'<div class="chips"><button type="button" data-tgl1="1" class="on">7 днів</button><button type="button" data-tgl1="1">30 днів</button><button type="button" data-tgl1="1">Безстроково</button></div></div><div class="acts" style="justify-content:flex-end;margin-top:16px"><button type="button" class="b" data-act="mClose">Закрити</button><button type="button" class="b pri" data-act="copyLink">'+ic(I.link,18)+'Скопіювати</button></div>')},
