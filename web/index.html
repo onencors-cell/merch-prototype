@@ -354,6 +354,9 @@ tr.fixed td{background:color-mix(in srgb,var(--up) 8%,transparent)}
 .pop.on{display:block}
 .pop button{display:flex;gap:12px;width:100%;text-align:left;padding:10px;border-radius:14px;align-items:flex-start;min-height:44px}
 .pop button:hover{background:var(--bg)}
+.pop button.tg{display:inline-block;width:46px;min-height:0;height:28px;padding:0;border-radius:14px;flex:none}
+.pop button.tg:hover{background:var(--line)}
+.pop button.tg.on:hover{background:var(--up)}
 .login{position:fixed;inset:0;z-index:80;background:var(--out);display:grid;place-items:center;padding:20px}
 .login .card{width:min(420px,100%);padding:28px}
 .login h2{font-size:28px;margin:14px 0 4px;font-weight:800;letter-spacing:-.02em}
@@ -1749,13 +1752,18 @@ function profilePop(){const r=role(),al=WS.filter(w=>wsAllowed().includes(w.id))
  $('pop').innerHTML='<div style="padding:10px 10px 6px"><b style="font-size:16px">'+esc(r.who||'Тестовий користувач')+'</b><span class="m" style="display:block">'+esc(r.n)+' · '+sc+'</span></div>'
   +'<div style="padding:8px 10px;border-top:1px solid var(--line)"><span class="m">'+(al.length>1?'Проєкти: можна один або обидва':'Проєкт')+'</span>'+wsBox()+'</div>'
   +'<div style="padding:8px 10px;border-top:1px solid var(--line)"><span class="m">Видимі розділи</span><div class="pills" style="margin-top:6px">'+NAV.filter(n=>navOk(n[0])).map(n=>pill('',n[1])).join('')+'</div></div>'
-  +'<button type="button" data-act="settings" style="border-top:1px solid var(--line);border-radius:0 0 14px 14px">'+ic(I.gear||I.help,18)+'<span>Налаштування</span></button>'}
+  +'<div style="padding:4px 10px;border-top:1px solid var(--line)">'
+  +'<div class="row" style="min-height:40px"><span class="grow"><b>Темна тема</b></span><button type="button" class="tg '+(dark()?'on':'')+'" data-act="theme" aria-label="Темна тема"></button></div>'
+  +'<div class="row" style="min-height:40px"><span class="grow"><b>Щоденний звіт на пошту</b><span class="m" style="display:block">о 19:00, план / факт за день</span></span><button type="button" class="tg on" data-tgl="1" aria-label="Щоденний звіт"></button></div>'
+  +'<div class="row" style="min-height:40px"><span class="grow"><b>Сповіщення про порушення</b></span><button type="button" class="tg on" data-tgl="1" aria-label="Сповіщення про порушення"></button></div>'
+  +'<span class="m" style="display:block;padding:4px 0 6px">Українська · Київ (UTC+2)</span></div>'
+  +'<button type="button" data-act="logout" style="border-top:1px solid var(--line);border-radius:0 0 14px 14px">'+ic(I.out,18)+'<span>Вийти</span></button>'}
 function wsBox(){const al=WS.filter(w=>wsAllowed().includes(w.id));return '<div class="wsbox"><span class="m">Проєкт'+(al.length>1?'и · можна обидва':'')+'</span><div class="wsch">'+al.map(w=>'<button type="button" class="'+(wsOn(w.id)?'on':'')+'" data-ws="'+w.id+'"'+(al.length<2?' disabled':'')+' aria-pressed="'+wsOn(w.id)+'">'+(wsOn(w.id)?'✓ ':'')+w.n+'</button>').join('')+'</div></div>'}
 function renderSide(){const n=window.FB?FB.count():0;const late=TASKS.filter(t=>taskState(t)==='late').length;
  $('side').innerHTML='<a href="../" style="display:block;color:var(--mute);font-weight:700;font-size:13px;text-decoration:none;margin:0 0 10px 6px">← Усі блоки</a><div class="brandlogo"><img class="lgl" src="admix-logo.png" alt="AdMix"><img class="lgd" src="admix-logo-light.png" alt="AdMix"><small>Кабінет мерчендайзингу</small></div><nav class="nav">'
  +NAV.filter(x=>x[3]()).map(x=>'<a class="ni'+(S.page===x[0]?' on':'')+'" href="#'+x[0]+'"'+(S.page===x[0]?' aria-current="page"':'')+'>'+ic(I[x[2]])+x[1]+(x[0]==='tasks'&&late?'<span class="cnt">'+late+'</span>':'')+(x[0]==='exports'&&JOBS.some(j=>j.st==='prep')?'<span class="cnt">…</span>':'')+'</a>').join('')+'</nav>'
  +'<div class="sp"></div><button type="button" class="ni" data-act="fbList">'+ic(I.msg)+'Мої відгуки'+(n?'<span class="cnt">'+n+'</span>':'')+'</button><div class="sep"></div>'
- +'<button type="button" class="ni" data-act="settings">'+ic(I.gear)+'Налаштування</button><button type="button" class="ni" data-act="help">'+ic(I.help)+'Довідка</button><button type="button" class="ni" data-act="logout">'+ic(I.out)+'Вийти</button>'}
+ +'<button type="button" class="ni" data-act="help">'+ic(I.help)+'Довідка</button>'}
 function renderTop(){const r=role(),nav=NAV.find(x=>x[0]===S.page);
  $('top').innerHTML='<button type="button" class="ib menu-btn" data-act="menu" aria-label="Меню">'+ic(I.menu)+'</button>'
  +'<div class="tt"><h1>'+(nav?nav[1]:'')+'</h1><small>'+dateOf(0).toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</small></div>'
@@ -1813,7 +1821,7 @@ const ACT={
  repTO(){job('Звіт ТО','Зворотний_звязок_ТО.csv','Сторчеки за грудень: бал, розбіжності, найслабша категорія',()=>[['Дата','Мережа','Адреса','Супервайзер','Мерчендайзер','Бал сторчеку','Розбіжностей з МЧ','Найслабша категорія']].concat(SCHK.map(x=>[x.d+'.2026',x.pt.chain,x.pt.addr,svOf(x.sv).n,person(x.m).n,x.tot,x.mis,[...x.c].sort((a,b)=>(a.pts/a.w)-(b.pts/b.w))[0].n])))},
  repPOSM(){job('Облік POSM','Облік_POSM.csv','POSM по точках: видано, встановлено, стандарт В-І-С-А',()=>[['Код ТТ','Мережа','Адреса','Мерчендайзер','POSM видано','Встановлено','В-І-С-А виконано','Останнє фото']].concat(POINTS.filter(ptInScope).map((p,i)=>[p.code,p.chain,p.addr,person(p.m).n,2+i%3,1+i%3,(i%4?'так':'ні'),(18-i%9)+'.12.2026'])))},
  menu(){$('side').classList.add('on');$('dim').classList.add('on')},
- theme(){S.theme=dark()?'light':'dark';persist();applyTheme();render();if(drawFn)redraw();if(S.out)renderLogin()},
+ theme(){const po=$('pop').classList.contains('on')&&$('pop').dataset.k==='pr';S.theme=dark()?'light':'dark';persist();applyTheme();render();if(drawFn)redraw();if(S.out)renderLogin();if(po){profilePop();$('pop').classList.add('on')}},
  asAdmin(){S.role='admin';render()},
  profile(){const p=$('pop');if(p.classList.contains('on')&&p.dataset.k==='pr'){p.classList.remove('on');return}profilePop();p.dataset.k='pr';p.classList.add('on')},
  bell(){const p=$('pop');p.dataset.k='bell';if(p.classList.contains('on')){p.classList.remove('on');return}
