@@ -22,7 +22,7 @@
 :root.admix .ni.on{background:linear-gradient(90deg,#261995,#3a2bc0);color:#fff}
 :root.admix.dark .ni.on{background:linear-gradient(90deg,#261995,#00a2e0);color:#fff}
 :root.admix .bars i{background:linear-gradient(180deg,#00bdff,#261995)}
-:root.admix .bars i.lt{background:var(--pk)}
+:root.admix .bars i.lt{background:linear-gradient(180deg,#00bdff,#261995);opacity:.45}
 :root.admix .bar8 i{background:var(--cy)}
 :root.admix .tabs button.on{border-color:var(--pk)!important}
 .brandlogo{display:block;padding:4px 8px 4px}.brandlogo img{display:block;height:28px;width:auto}
@@ -1006,7 +1006,7 @@ function qRes(q,L){const V=qVals(q,L),n=V.length;if(!n)return {n,t:'Ще нем�
  if(q.type==='photo')return {n,v:V.reduce((a,b)=>a+b,0),t:'Фото: '+fmt(V.reduce((a,b)=>a+b,0))};
  return {n,t:''}}
 function crVal(q,v){if(v==null)return '<span class="m">—</span>';const u=q.unit?' '+esc(q.unit):'';
- if(q.type==='yn'||q.type==='one')return '<span class="pill '+(v===crOk(q)?'ok':'warn')+'">'+esc(v)+'</span>';
+ if(q.type==='yn'||q.type==='one')return '<span class="pill '+(v===crOk(q)?'ok':v==='Ні'||v===q.opts[q.opts.length-1]?'red':'warn')+'">'+esc(v)+'</span>';
  if(q.type==='many')return '<span class="m">'+esc(v.join(', '))+'</span>';
  if(q.type==='num')return '<b>'+fmt(v)+'</b>'+u;
  if(q.type==='price')return fmt(v,2)+' грн';
@@ -1031,8 +1031,8 @@ function crView(o){const F=S.cr,L=crRows(o),t=crStat(L),g=F.g||'chain',q=o.q.fin
  let G=Object.entries(grp).map(([k,l])=>[k,l,crStat(l),q?qRes(q,l):null]);
  let chart='',legend='',side='';
  if(!q){G.sort((a,b)=>a[2].fill-b[2].fill);
-  chart=G.map(([k,l,st])=>'<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">заповнено '+st.fill+'% · пропущено '+st.sk+'</span></div>'+crBar([['Заповнено: '+st.ans,st.ans/st.n*100,'var(--up)'],['Пропущено: '+st.sk,st.sk/st.n*100,'#222']])+'</div>').join('');
-  legend='<span class="m"><i class="lgd" style="background:var(--up)"></i> заповнено</span> <span class="m"><i class="lgd" style="background:#222"></i> пропущено</span> <span class="m"><i class="lgd" style="background:var(--line)"></i> ще не було візиту</span>';
+  chart=G.map(([k,l,st])=>'<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">заповнено '+st.fill+'% · пропущено '+st.sk+'</span></div>'+crBar([['Заповнено: '+st.ans,st.ans/st.n*100,'var(--up)'],['Пропущено: '+st.sk,st.sk/st.n*100,'var(--down)']])+'</div>').join('');
+  legend='<span class="m"><i class="lgd" style="background:var(--up)"></i> заповнено</span> <span class="m"><i class="lgd" style="background:var(--down)"></i> пропущено</span> <span class="m"><i class="lgd" style="background:var(--line)"></i> ще не було візиту</span>';
   const sk={};L.filter(x=>x.x.st==='skip').forEach(x=>sk[x.x.m]=(sk[x.x.m]||0)+1);const top=Object.entries(sk).sort((a,b)=>b[1]-a[1]).slice(0,6);
   side='<section class="card"><div class="ptitle"><b>Хто пропускає заповнення</b></div>'+(showPeople()?(top.length?top.map(([m,n])=>'<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">'+esc(person(m).n)+'<span class="m"> · '+esc(svOf(person(m).sv).n)+'</span></span><b class="down">'+n+'</b></div>').join(''):'<p class="m">Пропусків немає</p>'):'<p class="m">Пропущено: <b>'+t.sk+'</b>. Імена МЧ бачать менеджери агентства.</p>')+'</section>'}
  else if(q.type==='yn'||q.type==='one'||q.type==='many'){const op=q.type==='yn'?['Так','Ні']:q.opts;
