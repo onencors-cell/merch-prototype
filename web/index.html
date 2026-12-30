@@ -46,6 +46,7 @@ a{color:inherit}
 .side{position:sticky;top:12px;height:calc(100vh - 24px);background:var(--card);border-radius:24px;padding:18px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;box-shadow:var(--shadow);z-index:38}
 .brand{display:flex;gap:10px;align-items:center;padding:2px 8px 18px;font-weight:800;font-size:16px;line-height:1.15}
 .brand small{display:block;font-weight:600;color:var(--mute);font-size:12px}
+.lgd{display:inline-block;width:10px;height:10px;border-radius:3px}
 .lg{width:42px;height:42px;border-radius:14px;background:var(--acc);color:var(--accInk);display:grid;place-items:center;flex:none}
 .ni{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:600;text-align:left}
 .ni:hover{background:var(--bg)}
@@ -570,11 +571,13 @@ for(let dk=59;dk>=0;dk--){
 VISITS.forEach(v=>{if(v.p.m2&&v.dk%2){v.m=v.p.m2}});
 {const oc={};VISITS.slice().sort((a,b)=>a.plan-b.plan).forEach(v=>{const k=v.m+':'+v.dk;oc[k]=(oc[k]||0)+1;v.ord=oc[k]})}
 VISITS.filter(v=>v.st==='skip').forEach((v,i)=>{if(i%3===0){v.st='moved';v.reason='Перенесено на '+dlabel(Math.max(0,v.dk-1))+', виконано'}});
-const CHZ={};const zoneOf=p=>CHZ[p.chain]||p.zone||300;
+const CHZ={};const zoneOf=p=>CHZ[p.chain]||p.zone||(WS.find(w=>w.id===prjOf(p.m))||{}).zone||300;
 function shortThr(v){const w=prjOf(v.m)||'rd';return (SHORTV[w]||{})[v.chain]??(['METRO','Novus'].includes(v.chain)?15:10)}
 function reShort(){VISITS.forEach(v=>{if(v.dur==null)return;v.flags=v.flags.filter(f=>f!=='short');if(v.dur<shortThr(v))v.flags.push('short')})}
 reShort();
 const isFact=v=>v.st==='done'||v.st==='extra';
+const blkOn=k=>WS.filter(w=>wsOn(w.id)).some(w=>k in w.blocks?w.blocks[k]:w[k]);
+const blkOff=k=>WS.filter(w=>wsOn(w.id)&&!(k in w.blocks?w.blocks[k]:w[k])).map(w=>w.n);
 const oosOn=F=>WS.filter(w=>wsOn(w.id)&&(!F.proj||w.id===F.proj)).some(w=>w.oos);
 function oosBlock(vs){const fa=vs.filter(v=>isFact(v)&&(!v.p||WS.find(w=>w.id===prjOf(v.m))?.oos)),rs=RSN.filter(r=>r[1].includes('OOS')).map(r=>r[0]);if(!fa.length)return '';
  const by={};fa.forEach(v=>{const c=v.chain;by[c]=by[c]||{n:0,s:0,r:rs.map(()=>0)};by[c].n++;by[c].s+=v.oos||0;if(v.oos>3)by[c].r[v.seed%rs.length]++});
@@ -679,11 +682,11 @@ const SRC_T=['yn','one','many','oos'];
 const OOS_R=['Немає на складі','Не виставлено','Немає місця','Не завозиться'];
 const ST_SV={draft:['','Чернетка'],active:['green','Активна'],done:['ok','Завершена']};
 const REC={once:'один раз',visit:'кожен візит',weekly:'щотижня',monthly:'раз на місяць'};
-const TGM={chains:'Мережі',points:'Точки',merch:'Маршрути МЧ',teams:'Команди СВМ',client:'Усі ТТ клієнта'};
+const TGM={chains:'Мережі',cities:'Міста',points:'Точки',merch:'Маршрути МЧ',teams:'Команди СВМ',client:'Усі ТТ клієнта'};
 let QID=0;
 function mkQ(type,x){return {id:++QID,t:DEFT[type],type,req:type!=='text',view:VIEWS[type][0][0],opts:type==='one'||type==='many'?['Варіант 1','Варіант 2']:[],min:type==='photo'?2:1,max:100,unit:'',gk:'pct',target:type==='goal'?40:'',a:type==='goal'?'Наші фейсинги':'',b:type==='goal'?'Усього фейсингів на полиці':'',cond:null,pc:'none',pcn:1,...(x||{})}}
 const Q=(t,type,x)=>mkQ(type,{t,...(x||{})});
-const tg0=x=>({mode:'chains',chains:[],pts:[],merch:[],teams:[],from:isoOf(-2),to:isoOf(-32),rec:'visit',days:['0','2','4'],tw:false,t1:'09:00',t2:'13:00',...(x||{})});
+const tg0=x=>({mode:'chains',chains:[],cities:[],pts:[],merch:[],teams:[],from:isoOf(-2),to:isoOf(-32),rec:'visit',days:['0','2','4'],tw:false,t1:'09:00',t2:'13:00',...(x||{})});
 const SURVEYS=[
  {id:1,n:'Стандарт «Морошка»',client:'Морошка',goal:'Щовізитна перевірка викладки води: планограма, наявність, частка полиці не менше 40%, ціна.',task:'Наведіть порядок на полиці, заповніть анкету і зробіть фото ПІСЛЯ.',ver:4,st:'active',resp:1284,upd:'12.12.2026',
   tg:tg0({chains:['АТБ','Сільпо','Novus','Фора','METRO'],from:'2026-12-01',to:'2026-12-31'}),
@@ -848,13 +851,13 @@ const NAV=[
  ['photos','Фотозвіти','photo',()=>can('ph_view')],
  ['surveys','Анкети','survey',()=>can('sv_view')||can('sv_build')],
  ['answers','Відповіді анкет','check',()=>can('sv_view')||role().scope==='brands'&&can('ph_view')],
- ['tasks','Завдання','task',()=>can('tk')||can('pf_view')],
+ ['tasks','Завдання','task',()=>(can('tk')||can('pf_view'))&&blkOn('tasks')],
  ['cr','Кастомні звіти','survey',()=>can('cr_view')||can('cr_build')],
  ['rating','Рейтинг','award',()=>can('rk_view')],
  ['control','Контроль СВМ','shield',()=>can('ctl_view')],
- ['aq','Аналіз якості','check',()=>can('aq_do')||can('aq_view')||can('aq_assign')],
+ ['aq','Аналіз якості','check',()=>(can('aq_do')||can('aq_view')||can('aq_assign'))&&blkOn('aq')],
  ['map','Карта ТТ і маршрутів','ap',()=>can('map_view')||can('geo_ok')],
- ['learning','Навчання','grad',()=>can('ed_view')||can('ed_conf')],
+ ['learning','Навчання','grad',()=>(can('ed_view')||can('ed_conf'))&&blkOn('learning')],
  ['dicts','Довідники','dict',()=>can('dc')||can('ap_view')],
  ['users','Користувачі й ролі','users',()=>can('us')],
  ['tune','Тонкі налаштування','shield',()=>can('us')],
@@ -959,44 +962,98 @@ function delta(c,p,o){if(p==null||(o.rel&&!p))return '<span class="m">немає
 const P={};
 /* ===== Кастомні звіти ===== */
 const CR=[
- {id:1,n:'Наявність планограм у ТТ',q:'Є планограма в ТТ?',opts:['Так','Ні'],ok:'Так',ph:true,phNo:false,rsn:['Не надали в ТТ','Планограма застаріла','Адміністрація відмовила','Фото заборонено в ТТ','Інша причина'],cats:['Вода','Соки','Молочка','Побутова хімія'],tg:'Уся АП',from:'2026-12-09',to:'2026-12-31',st:'active',by:'Олена Савчук'},
- {id:2,n:'Зимова промо-викладка «Морошка»',q:'Як виставлена промо-викладка?',opts:['Повна','Часткова','Немає'],ok:'Повна',ph:true,phNo:false,rsn:['Не привезли стійку','Немає місця','Фото заборонено в ТТ','Інша причина'],cats:['Вода'],tg:'Мережі: АТБ, Сільпо, Novus',from:'2026-12-14',to:'2027-01-10',st:'active',by:'Олена Савчук'},
- {id:3,n:'Холодильники клієнта в ТТ',q:'Холодильник клієнта стоїть і працює?',opts:['Так','Ні'],ok:'Так',ph:true,phNo:false,rsn:['Вимкнений','Забрали','Інша причина'],cats:['Молочка'],tg:'Уся АП',from:'2026-11-01',to:'2026-11-30',st:'arch',by:'Тетяна Мороз'}];
-function crPts(r){return POINTS.filter(p=>p.st!=='n'&&ptInScope(p)&&(r.tg.startsWith('Мережі')?r.tg.includes(p.chain):true))}
-function crAns(r,p,c){const k=r.id+':'+p.code+':'+c;if(r.mem&&r.mem[k])return r.mem[k];if(r.fresh)return {st:'novis'};const h=hash(k)%100,vis=VISITS.some(v=>v.p.id===p.id&&isFact(v)&&v.dk<=dkOf(r.from)&&v.dk>=Math.max(0,dkOf(r.to)));
- if(!vis&&h<70)return {st:'novis'};if(h<12)return {st:'skip'};const o=r.opts,ix=h<70?0:h<88?(o.length>2?1:o.length-1):o.length-1,a=o[ix];return {st:'ans',a,rsn:a!==r.ok?r.rsn[h%r.rsn.length]:null,ph:a===r.ok||r.rsn[h%r.rsn.length]!=='Фото заборонено в ТТ',m:p.m}}
-function crRows(r){const F=S.cr;return crPts(r).filter(p=>(!F.chain||p.chain===F.chain)&&(!F.city||p.city===F.city)&&(!F.sv||person(p.m).sv===F.sv)).flatMap(p=>r.cats.filter(c=>!F.cat||c===F.cat).map(c=>({p,c,x:crAns(r,p,c)})))}
-function crStat(L,r){const n=L.length,ans=L.filter(x=>x.x.st==='ans'),ok=ans.filter(x=>x.x.a===r.ok).length,sk=L.filter(x=>x.x.st==='skip').length,nv=L.filter(x=>x.x.st==='novis').length;return {n,ans:ans.length,ok,sk,nv,fill:n?Math.round(ans.length/n*100):0,okp:ans.length?Math.round(ok/ans.length*100):0}}
-const crCell=(x,r)=>x.st==='skip'?'<span class="pill red" title="Візит був, відповіді немає">пропущено</span>':x.st==='novis'?'<span class="m" title="Ще не було візиту">·</span>':'<span class="pill '+(x.a===r.ok?'ok':'warn')+'" title="'+esc(x.rsn||'')+'">'+esc(x.a)+(x.ph?' 📷':'')+'</span>';
-P.cr=()=>{const F=S.cr;if(F.open)return crView(CR.find(r=>r.id===F.open));const q=(F.q||'').toLowerCase(),L=CR.filter(r=>(F.f==='arch'?r.st==='arch':r.st!=='arch')&&(!q||r.n.toLowerCase().includes(q)));
- return hdr('Свої звіти під конкретну задачу: питання з відповіддю «Так / Ні» або своїми статусами, фото, причина. МЧ бачить їх у візиті, тут — дашборд по мірі заповнення.',B('Новий звіт','cr_build',{pri:1,act:'crNew',icon:'plus'}))
- +'<div class="fbar"><input class="inp grow" id="crQ" type="search" placeholder="Пошук звіту" value="'+esc(F.q||'')+'" aria-label="Пошук звіту">'+seg('cr.f',[['act','Активні · '+CR.filter(r=>r.st!=='arch').length],['arch','Архів · '+CR.filter(r=>r.st==='arch').length]],F.f)+'</div>'
- +'<section class="card"><div class="tw"><table><thead><tr><th>Звіт</th><th>Відповіді</th><th>Заповнено</th><th>«'+'Добре»'+'</th><th>Пропущено МЧ</th><th>Період</th><th>ТТ</th></tr></thead><tbody>'
- +(L.length?L.map(r=>{const t=crStat(crRows({...r}),r);return '<tr tabindex="0" data-cr="'+r.id+'" style="cursor:pointer"><td><b>'+esc(r.n)+'</b><span class="m">'+esc(r.q)+'</span></td><td>'+r.opts.map(o=>pill(o===r.ok?'ok':'',o)).join(' ')+'</td><td><div class="bar8" style="width:120px"><i style="width:'+t.fill+'%"></i></div><span class="m">'+t.fill+'% · '+t.ans+' з '+t.n+'</span></td><td class="tnum"><b>'+t.okp+'%</b></td><td class="tnum">'+(t.sk?'<b class="down">'+t.sk+'</b>':'0')+'</td><td class="tnum m">'+r.from.split('-').reverse().slice(0,2).join('.')+' – '+r.to.split('-').reverse().join('.')+'</td><td class="m">'+esc(r.tg)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Звітів не знайдено</td></tr>')+'</tbody></table></div></section>'};
-function crView(r){const F=S.cr,L=crRows(r),t=crStat(L,r),g=F.g||'chain';
+ {id:101,kind:'cr',n:'Наявність планограм у ТТ',client:'Морошка',goal:'Зрозуміти, в яких ТТ немає актуальної планограми і чому.',task:'Попросіть у ТТ планограму по кожній категорії і сфотографуйте її.',ver:1,st:'active',resp:0,upd:'09.12.2026',by:'Олена Савчук',cats:['Вода','Соки','Молочка','Побутова хімія'],
+  tg:tg0({mode:'client',from:'2026-12-09',to:'2026-12-31'}),
+  q:[Q('Є планограма в ТТ?','yn',{pc:'req',pcn:1}),Q('Чому немає?','one',{opts:['Не надали в ТТ','Планограма застаріла','Адміністрація відмовила','Фото заборонено в ТТ','Інша причина'],cond:[0,'Ні']}),Q('Планограма не старша 3 місяців?','yn',{cond:[0,'Так']}),Q('Фото планограми','photo',{min:1,cond:[0,'Так']})]},
+ {id:102,kind:'cr',n:'Зимова промо-викладка «Морошка»',client:'Морошка',goal:'Повна промо-викладка у всіх ТТ акції, частка промо від 30%.',task:'Перевірте промо-стійку, порахуйте упаковки і зробіть 2 фото.',ver:2,st:'active',resp:0,upd:'14.12.2026',by:'Олена Савчук',cats:['Вода'],
+  tg:tg0({mode:'chains',chains:['АТБ','Сільпо','Novus'],from:'2026-12-14',to:'2027-01-10'}),
+  q:[Q('Як виставлена промо-викладка?','one',{opts:['Повна','Часткова','Немає'],pc:'req',pcn:1}),Q('Чому викладки немає?','one',{opts:['Не привезли стійку','Немає місця','Фото заборонено в ТТ','Інша причина'],cond:[0,'Немає']}),
+     Q('Скільки упаковок на стійці?','num',{unit:'уп.',max:60,view:'slider'}),Q('Частка промо-викладки','goal',{target:30,a:'Фейсинги промо',b:'Усього фейсингів води'}),Q('Ціна промо «Морошка 1,5 л», грн','price'),
+     Q('Які POSM на місці?','many',{opts:['Воблер','Шелфтокер','Стопер','Немає'],req:false}),Q('Коментар','text',{req:false}),Q('Фото викладки','photo',{min:2})]},
+ {id:103,kind:'cr',n:'Холодильники клієнта в ТТ',client:'Морошка',goal:'Перевірити, що холодильники клієнта стоять, працюють і заповнені.',task:'Перевірте холодильник клієнта і сфотографуйте його відкритим.',ver:1,st:'done',resp:0,upd:'01.11.2026',by:'Тетяна Мороз',cats:['Молочка'],
+  tg:tg0({mode:'client',from:'2026-11-01',to:'2026-11-30'}),
+  q:[Q('Холодильник стоїть і працює?','yn',{pc:'req',pcn:1}),Q('Що з холодильником?','one',{opts:['Вимкнений','Забрали','Фото заборонено в ТТ','Інша причина'],cond:[0,'Ні']}),Q('Заповненість холодильника','num',{unit:'%',max:100,cond:[0,'Так']})]}];
+CR.forEach(o=>o.q.forEach(q=>{if(Array.isArray(q.cond))q.cond={id:o.q[q.cond[0]].id,v:q.cond[1]}}));
+const CR_TXT=['Стійку поставили в кінці залу','Товар є на складі, викладемо завтра','Адміністратор обіцяв нову планограму','Цінник старий, попросили замінити','Частину полиці зайняв конкурент'];
+const crOk=q=>q.type==='yn'?'Так':q.type==='one'?q.opts[0]:null;
+function crPts(o){return tgPoints(o).filter(p=>p.st!=='n'&&ptInScope(p))}
+function crAns(o,p,c){const k=o.id+':'+p.code+':'+c;if(o.mem&&o.mem[k])return o.mem[k];if(!o.ver||o.fresh)return {st:'novis'};const h=hash(k)%100,arc=o.st==='done';
+ if(h<(arc?4:20))return {st:'novis'};if(h<(arc?11:30))return {st:'skip',m:p.m};
+ const a={},R=n=>hash(k+':'+n)%100;
+ o.q.forEach(q=>{if(q.cond&&a[q.cond.id]!==q.cond.v)return;const r=R(q.id);let x;
+  if(q.type==='yn')x=r<74?'Так':'Ні';
+  else if(q.type==='one')x=q.opts[r<62?0:r<84?Math.min(1,q.opts.length-1):q.opts.length-1-(r%Math.max(1,q.opts.length-1))];
+  else if(q.type==='many'){x=q.opts.filter((_,i)=>R(q.id+'m'+i)<(i===q.opts.length-1?10:55));if(!x.length)x=[q.opts[0]]}
+  else if(q.type==='num'){const mx=+q.max||60;x=Math.round(mx*(.3+r/150))}
+  else if(q.type==='price')x=Math.round(4200+r*9)/100;
+  else if(q.type==='goal')x=Math.round((+q.target||30)*(.55+r/110));
+  else if(q.type==='oos')x=Math.round(78+r/4.6);
+  else if(q.type==='text')x=r<30?CR_TXT[r%CR_TXT.length]:'';
+  else if(q.type==='photo')x=(+q.min||1)+(r%2);
+  if(x!==''&&x!=null)a[q.id]=x});
+ return {st:'ans',a,m:p.m}}
+function crRows(o){const F=S.cr;return crPts(o).filter(p=>(!F.chain||p.chain===F.chain)&&(!F.city||p.city===F.city)&&(!F.sv||person(p.m).sv===F.sv)).flatMap(p=>(o.cats.length?o.cats:['—']).filter(c=>!F.cat||c===F.cat).map(c=>({p,c,x:crAns(o,p,c)})))}
+function crStat(L){const n=L.length,ans=L.filter(x=>x.x.st==='ans').length,sk=L.filter(x=>x.x.st==='skip').length,nv=n-ans-sk;return {n,ans,sk,nv,fill:n?Math.round(ans/n*100):0}}
+function qVals(q,L){return L.filter(x=>x.x.st==='ans'&&x.x.a[q.id]!=null).map(x=>x.x.a[q.id])}
+function qRes(q,L){const V=qVals(q,L),n=V.length;if(!n)return {n,t:'Ще немає відповідей',v:null};const u=q.unit?' '+q.unit:'';
+ if(q.type==='yn'||q.type==='one'){const ok=crOk(q),p=Math.round(V.filter(v=>v===ok).length/n*100);return {n,v:p,t:'«'+ok+'» '+p+'%',good:p}}
+ if(q.type==='many'){const c=q.opts.map(o=>[o,V.filter(v=>v.includes(o)).length]).sort((a,b)=>b[1]-a[1]);return {n,v:null,t:c.slice(0,3).map(([o,k])=>o+' '+Math.round(k/n*100)+'%').join(' · ')}}
+ if(q.type==='num'){const s=V.reduce((a,b)=>a+b,0);return {n,v:avg(V),t:'Середнє '+fmt(avg(V),1)+u+' · сума '+fmt(s)+u}}
+ if(q.type==='price')return {n,v:avg(V),t:'Середня '+fmt(avg(V),2)+' грн · '+fmt(Math.min(...V),2)+'–'+fmt(Math.max(...V),2)};
+ if(q.type==='goal'){const t=+q.target,r=Math.round(V.filter(v=>v>=t).length/n*100);return {n,v:avg(V),t:'Середнє '+fmt(avg(V),1)+(q.gk==='pct'?'%':'')+' · ціль '+t+(q.gk==='pct'?'%':'')+' є у '+r+'% ТТ',good:r}}
+ if(q.type==='oos')return {n,v:avg(V),t:'Наявність SKU '+fmt(avg(V),1)+'%'};
+ if(q.type==='text')return {n,v:null,t:'Коментарів: '+n};
+ if(q.type==='photo')return {n,v:V.reduce((a,b)=>a+b,0),t:'Фото: '+fmt(V.reduce((a,b)=>a+b,0))};
+ return {n,t:''}}
+function crVal(q,v){if(v==null)return '<span class="m">—</span>';const u=q.unit?' '+esc(q.unit):'';
+ if(q.type==='yn'||q.type==='one')return '<span class="pill '+(v===crOk(q)?'ok':'warn')+'">'+esc(v)+'</span>';
+ if(q.type==='many')return '<span class="m">'+esc(v.join(', '))+'</span>';
+ if(q.type==='num')return '<b>'+fmt(v)+'</b>'+u;
+ if(q.type==='price')return fmt(v,2)+' грн';
+ if(q.type==='goal')return '<b class="'+(v>=+q.target?'up':'down')+'">'+v+(q.gk==='pct'?'%':'')+'</b>';
+ if(q.type==='oos')return v+'%';
+ if(q.type==='text')return '<span title="'+esc(v)+'">💬</span>';
+ if(q.type==='photo')return '📷 '+v;
+ return esc(String(v))}
+const crTxt=(q,v)=>v==null?'':Array.isArray(v)?v.join(', '):q.type==='price'?fmt(v,2):String(v);
+const crCell=(x,q)=>x.st==='skip'?'<span class="pill red" title="Візит був, звіт не заповнено">пропущено</span>':x.st==='novis'?'<span class="m" title="Ще не було візиту">·</span>':q?crVal(q,x.a[q.id]):'<span class="pill ok">✓ '+Object.keys(x.a).length+'</span>';
+const crBar=segs=>'<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin-top:4px">'+segs.filter(s=>s[1]>0).map(([t,w,c])=>'<i title="'+esc(t)+'" style="width:'+w+'%;background:'+c+'"></i>').join('')+'</div>';
+const CRC=['var(--up)','#f4c430','#e8833a','var(--down)','#8a8f98','#5b6cff'];
+P.cr=()=>{const o=svO();if(o&&o.kind==='cr')return svEditor(o);const F=S.cr,q=(F.q||'').toLowerCase(),f=F.f||'act',stOf=r=>r.st==='done'?'arch':r.st==='draft'?'draft':'act',L=CR.filter(r=>stOf(r)===f&&(!q||r.n.toLowerCase().includes(q))),cnt=k=>CR.filter(r=>stOf(r)===k).length;
+ return hdr('Свої звіти під конкретну задачу: збирайте анкету з будь-яких питань, як у конструкторі анкет. МЧ бачить звіт у візиті, а тут — дашборд у міру заповнення.',B('Новий звіт','cr_build',{pri:1,act:'crNew',icon:'plus'}))
+ +'<div class="fbar"><input class="inp grow" id="crQ" type="search" placeholder="Пошук звіту" value="'+esc(F.q||'')+'" aria-label="Пошук звіту">'+seg('cr.f',[['act','Активні · '+cnt('act')],['draft','Чернетки · '+cnt('draft')],['arch','Архів · '+cnt('arch')]],f)+'</div>'
+ +'<section class="card"><div class="tw"><table><thead><tr><th>Звіт</th><th>Питань</th><th>Заповнено</th><th>Пропущено МЧ</th><th>Період</th><th>Кому</th></tr></thead><tbody>'
+ +(L.length?L.map(r=>{const t=crStat(crRows(r));return '<tr tabindex="0" data-cr="'+r.id+'" style="cursor:pointer"><td><b>'+esc(r.n||'Новий звіт')+'</b><span class="m">«'+esc(r.client)+'» · '+(r.cats.length?r.cats.join(', '):'без категорій')+'</span></td><td class="tnum">'+r.q.length+'</td><td>'+(r.ver?'<div class="bar8" style="width:120px"><i style="width:'+t.fill+'%"></i></div><span class="m">'+t.fill+'% · '+t.ans+' з '+t.n+'</span>':'<span class="m">чернетка</span>')+'</td><td class="tnum">'+(t.sk?'<b class="down">'+t.sk+'</b>':'0')+'</td><td class="tnum m">'+r.tg.from.split('-').reverse().slice(0,2).join('.')+' – '+r.tg.to.split('-').reverse().join('.')+'</td><td class="m">'+crPts(r).length+' ТТ · '+TGM[r.tg.mode]+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Звітів не знайдено</td></tr>')+'</tbody></table></div></section>'};
+function crView(o){const F=S.cr,L=crRows(o),t=crStat(L),g=F.g||'chain',q=o.q.find(x=>String(x.id)===String(F.qq||''))||null;
  const key={chain:x=>x.p.chain,city:x=>x.p.city,sv:x=>svOf(person(x.p.m).sv).n,m:x=>person(x.p.m).n,cat:x=>x.c}[g];
- const grp={};L.forEach(x=>{const k=key(x);(grp[k]=grp[k]||[]).push(x)});const G=Object.entries(grp).map(([k,l])=>[k,crStat(l,r),l]).sort((a,b)=>a[1].okp-b[1].okp);
- const rs={};L.filter(x=>x.x.rsn).forEach(x=>rs[x.x.rsn]=(rs[x.x.rsn]||0)+1);const pts=[...new Set(L.map(x=>x.p))],only=F.miss;
- const cols=r.opts.map((o,i)=>[o,o===r.ok?'var(--up)':i===r.opts.length-1?'var(--down)':'#f4c430']);
- return '<div class="phd"><button type="button" class="lnk" data-act="crBack">'+ic(I.back,16)+'Усі кастомні звіти</button><div class="acts">'+B(r.st==='arch'?'Повернути з архіву':'В архів','cr_build',{act:'crArch'})+B('Вивантажити в Excel','cr_view',{pri:1,act:'crCsv',icon:'download'})+'</div></div>'
- +'<h2 style="margin:0 0 4px">'+esc(r.n)+'</h2><p class="m" style="margin:0 0 12px">'+esc(r.q)+' · '+r.opts.join(' / ')+' · фото завжди; при інших відповідях ще й причина (без фото — лише «Фото заборонено в ТТ») · '+esc(r.tg)+' · категорії: '+r.cats.join(', ')+'</p>'
- +'<div class="fbar">'+selF('cr.chain','Усі мережі',CHAINS.map(c=>[c,c]),F.chain||'')+selF('cr.city','Усі міста',CITIES.map(c=>[c,c]),F.city||'')+(showPeople()?selF('cr.sv','Усі СВМ',SVSv().map(x=>[x.id,x.n]),F.sv||''):'')+(r.cats.length>1?selF('cr.cat','Усі категорії',r.cats.map(c=>[c,c]),F.cat||''):'')+'</div>'
- +'<div class="sums"><div class="sum"><b>'+t.fill+'%</b><span>Заповнено · '+t.ans+' з '+t.n+'</span></div><div class="sum"><b>'+t.okp+'%</b><span>«'+r.ok+'» від заповнених</span></div><div class="sum'+(t.sk?' red':'')+'"><b>'+t.sk+'</b><span>Пропущено: візит був, відповіді немає</span></div><div class="sum"><b>'+t.nv+'</b><span>Ще не було візиту</span></div></div>'
- +'<div class="g2"><section class="card"><div class="ptitle"><b>Де добре, де погано</b>'+seg('cr.g',[['chain','Мережі'],['city','Міста']].concat(showPeople()?[['sv','СВМ'],['m','МЧ']]:[],r.cats.length>1?[['cat','Категорії']]:[]),g)+'</div>'
- +G.map(([k,st,l])=>{const tot=l.length||1;return '<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">«'+r.ok+'» '+st.okp+'% · пропущено '+st.sk+'</span></div><div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin-top:4px">'+cols.map(([o,c])=>{const n=l.filter(x=>x.x.st==='ans'&&x.x.a===o).length;return n?'<i title="'+esc(o)+': '+n+'" style="width:'+(n/tot*100)+'%;background:'+c+'"></i>':''}).join('')+(st.sk?'<i title="Пропущено: '+st.sk+'" style="width:'+(st.sk/tot*100)+'%;background:#222"></i>':'')+'</div></div>'}).join('')
- +'<div class="pills" style="margin-top:8px">'+cols.map(([o,c])=>'<span class="m"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> '+esc(o)+'</span>').join(' ')+' <span class="m"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#222"></i> пропущено</span> <span class="m"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--line)"></i> ще не було візиту</span></div></section>'
- +'<section class="card"><div class="ptitle"><b>Причини, чому не «'+r.ok+'»</b></div>'+(Object.keys(rs).length?Object.entries(rs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">'+esc(k)+'</span><b>'+n+'</b></div>').join(''):'<p class="m">Поки немає</p>')+'</section></div>'
- +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>ТТ × категорії за актуальною АП</b><span class="m grow">'+pts.length+' ТТ</span><label class="row" style="gap:6px"><input type="checkbox" data-crmiss="1"'+(only?' checked':'')+'> лише пропущені</label></div><div class="tw"><table><thead><tr><th>ТТ</th>'+(showPeople()?'<th>МЧ</th>':'')+r.cats.filter(c=>!F.cat||c===F.cat).map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'
- +pts.filter(p=>!only||L.some(x=>x.p===p&&x.x.st==='skip')).map(p=>'<tr><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+' · '+p.code+'</span></td>'+(showPeople()?'<td>'+esc(person(p.m).n)+'</td>':'')+L.filter(x=>x.p===p).map(x=>'<td>'+crCell(x.x,r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>'}
-function crForm(){const d=S.crd;openModal('<div class="row" style="margin-bottom:12px"><h3 class="grow">Новий кастомний звіт</h3><button type="button" class="ib" data-act="mClose" aria-label="Закрити">'+ic(I.x)+'</button></div><div class="stack">'
- +'<label class="m">Назва<input class="inp" id="crN" style="width:100%" value="'+esc(d.n)+'" placeholder="Наприклад: Наявність планограм у ТТ"></label>'
- +'<label class="m">Питання для МЧ<input class="inp" id="crQq" style="width:100%" value="'+esc(d.q)+'" placeholder="Є планограма в ТТ?"></label>'
- +'<div class="m">Відповіді</div>'+seg('crd.t',[['yn','Так / Ні'],['own','Свої статуси']],d.t)+(d.t==='own'?'<input class="inp" id="crO" style="width:100%" value="'+esc(d.o)+'" placeholder="Через кому: Повна, Часткова, Немає"><span class="m">Перший статус вважається «добре»</span>':'')
- +'<span class="m">Фото обовʼязкове при будь-якій відповіді. При інших відповідях МЧ ще й обирає причину; без фото можна лише з причиною «Фото заборонено в ТТ». Список причин: «Довідники → Причини».</span>'
- +'<label class="m">Категорії товару<input class="inp" id="crC" style="width:100%" value="'+esc(d.c)+'" placeholder="Через кому: Вода, Соки, Молочка"></label>'
- +'<label class="m">Які ТТ<select class="sel" id="crT"><option>Уся АП</option>'+CHAINS.map(c=>'<option>Мережі: '+c+'</option>').join('')+'</select></label>'
- +'<div class="f2"><label class="m">З<input class="inp" type="date" id="crF" value="'+isoOf(-1)+'"></label><label class="m">До<input class="inp" type="date" id="crTo" value="'+isoOf(-20)+'"></label></div>'
- +'<div class="acts"><button type="button" class="b pri" data-act="crSave">Створити й надіслати МЧ</button></div></div>')}
+ const grp={};L.forEach(x=>{const k=key(x);(grp[k]=grp[k]||[]).push(x)});
+ const pts=[...new Set(L.map(x=>x.p))],only=F.miss,cats=(o.cats.length?o.cats:['—']).filter(c=>!F.cat||c===F.cat);
+ let G=Object.entries(grp).map(([k,l])=>[k,l,crStat(l),q?qRes(q,l):null]);
+ let chart='',legend='',side='';
+ if(!q){G.sort((a,b)=>a[2].fill-b[2].fill);
+  chart=G.map(([k,l,st])=>'<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">заповнено '+st.fill+'% · пропущено '+st.sk+'</span></div>'+crBar([['Заповнено: '+st.ans,st.ans/st.n*100,'var(--up)'],['Пропущено: '+st.sk,st.sk/st.n*100,'#222']])+'</div>').join('');
+  legend='<span class="m"><i class="lgd" style="background:var(--up)"></i> заповнено</span> <span class="m"><i class="lgd" style="background:#222"></i> пропущено</span> <span class="m"><i class="lgd" style="background:var(--line)"></i> ще не було візиту</span>';
+  const sk={};L.filter(x=>x.x.st==='skip').forEach(x=>sk[x.x.m]=(sk[x.x.m]||0)+1);const top=Object.entries(sk).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  side='<section class="card"><div class="ptitle"><b>Хто пропускає заповнення</b></div>'+(showPeople()?(top.length?top.map(([m,n])=>'<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">'+esc(person(m).n)+'<span class="m"> · '+esc(svOf(person(m).sv).n)+'</span></span><b class="down">'+n+'</b></div>').join(''):'<p class="m">Пропусків немає</p>'):'<p class="m">Пропущено: <b>'+t.sk+'</b>. Імена МЧ бачать менеджери агентства.</p>')+'</section>'}
+ else if(q.type==='yn'||q.type==='one'||q.type==='many'){const op=q.type==='yn'?['Так','Ні']:q.opts;
+  G.sort((a,b)=>(a[3].good??0)-(b[3].good??0));
+  chart=G.map(([k,l,st,res])=>{const V=qVals(q,l),n=V.length||1;return '<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">'+esc(res.t)+' · відповідей '+V.length+'</span></div>'+crBar(op.map((o,i)=>{const c=q.type==='many'?V.filter(v=>v.includes(o)).length:V.filter(v=>v===o).length;return [o+': '+c,c/n*100/(q.type==='many'?op.length/1.6:1),q.type==='yn'?(i?'var(--down)':'var(--up)'):CRC[i%CRC.length]]}))+'</div>'}).join('');
+  legend=op.map((o,i)=>'<span class="m"><i class="lgd" style="background:'+(q.type==='yn'?(i?'var(--down)':'var(--up)'):CRC[i%CRC.length])+'"></i> '+esc(o)+'</span>').join(' ');
+  const V=qVals(q,L),n=V.length||1;side='<section class="card"><div class="ptitle"><b>Розподіл відповідей</b><span class="m">'+V.length+'</span></div>'+op.map(o=>{const c=q.type==='many'?V.filter(v=>v.includes(o)).length:V.filter(v=>v===o).length;return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">'+esc(o)+'</span><span class="m">'+Math.round(c/n*100)+'%</span>&nbsp;<b>'+c+'</b></div>'}).join('')+'</section>'}
+ else if(q.type==='text'){chart='';const V=L.filter(x=>x.x.st==='ans'&&x.x.a[q.id]);
+  side='';chart=V.slice(0,12).map(x=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><b style="font-size:14px">'+esc(x.p.chain)+', '+esc(x.p.addr)+'</b><span class="m"> · '+esc(x.c)+(showPeople()?' · '+esc(person(x.p.m).n):'')+'</span><div>'+esc(x.x.a[q.id])+'</div></div>').join('')||'<p class="m">Коментарів поки немає</p>'}
+ else {const mx=Math.max(1,...G.map(x=>x[3].v||0)),tg=q.type==='goal'?+q.target:null;G.sort((a,b)=>(a[3].v||0)-(b[3].v||0));
+  chart=G.map(([k,l,st,res])=>'<div style="margin:10px 0"><div class="row"><b class="grow" style="font-size:14px">'+esc(k)+'</b><span class="m">'+esc(res.t)+'</span></div><div style="position:relative">'+crBar([[res.t,(res.v||0)/Math.max(mx,tg||0)*100,tg!=null&&res.v<tg?'var(--down)':'var(--up)']])+(tg!=null?'<i title="Ціль" style="position:absolute;top:-2px;bottom:-2px;left:'+(tg/Math.max(mx,tg)*100)+'%;width:2px;background:var(--ink)"></i>':'')+'</div></div>').join('');
+  legend=tg!=null?'<span class="m">Риска — ціль '+tg+(q.gk==='pct'?'%':'')+'. Червоне — нижче цілі.</span>':'';
+  const V=qVals(q,L);side='<section class="card"><div class="ptitle"><b>Підсумок</b></div>'+(V.length?[['Відповідей',V.length],['Мінімум',crTxt(q,Math.min(...V))],['Середнє',fmt(avg(V),q.type==='price'?2:1)],['Максимум',crTxt(q,Math.max(...V))]].concat(q.type==='num'||q.type==='photo'?[['Сума',fmt(V.reduce((a,b)=>a+b,0))]]:[]).map(([a,b])=>'<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">'+a+'</span><b>'+b+(q.unit&&a!=='Відповідей'?' '+esc(q.unit):'')+'</b></div>').join(''):'<p class="m">Поки немає</p>')+'</section>'}
+ const qtab='<section class="card" style="margin-top:12px"><div class="ptitle"><b>Питання звіту</b><span class="m">натисніть, щоб розібрати окремо</span></div><div class="tw"><table><thead><tr><th>Питання</th><th>Тип</th><th>Відповідей</th><th>Результат</th></tr></thead><tbody>'+o.q.map((x,i)=>{const r=qRes(x,L);return '<tr tabindex="0" data-crq="'+x.id+'" style="cursor:pointer"><td class="wrap"><b>'+(i+1)+'. '+esc(x.t)+'</b>'+(x.cond?'<span class="m">'+esc(condText(o,x))+'</span>':'')+'</td><td class="m">'+QTYPES[x.type]+'</td><td class="tnum">'+r.n+'</td><td class="wrap">'+esc(r.t)+'</td></tr>'}).join('')+'</tbody></table></div></section>';
+ return '<div class="fbar">'+selF('cr.qq','Зведення по звіту',o.q.map((x,i)=>[x.id,(i+1)+'. '+x.t]),F.qq||'')+selF('cr.chain','Усі мережі',CHAINS.map(c=>[c,c]),F.chain||'')+selF('cr.city','Усі міста',CITIES.map(c=>[c,c]),F.city||'')+(showPeople()?selF('cr.sv','Усі СВМ',SVSv().map(x=>[x.id,x.n]),F.sv||''):'')+(o.cats.length>1?selF('cr.cat','Усі категорії',o.cats.map(c=>[c,c]),F.cat||''):'')+'<span class="grow"></span>'+B(o.st==='done'?'Повернути з архіву':'В архів','cr_build',{act:'crArch'})+B('Вивантажити в Excel','cr_view',{pri:1,act:'crCsv',icon:'download'})+'</div>'
+ +'<div class="sums"><div class="sum"><b>'+t.fill+'%</b><span>Заповнено · '+t.ans+' з '+t.n+'</span></div><div class="sum'+(t.sk?' red':'')+'"><b>'+t.sk+'</b><span>Пропущено: візит був, звіту немає</span></div><div class="sum"><b>'+t.nv+'</b><span>Ще не було візиту</span></div><div class="sum"><b>'+(q?esc(qRes(q,L).n):o.q.length)+'</b><span>'+(q?'Відповідей на питання':'Питань у звіті')+'</span></div></div>'
+ +(q?'<p style="margin:4px 2px 10px"><b>'+esc(q.t)+'</b> <span class="m">· '+QTYPES[q.type]+(q.cond?' · '+esc(condText(o,q)):'')+'</span> <button type="button" class="lnk" data-crq="">← до зведення</button></p>':'')
+ +'<div class="g2"><section class="card"><div class="ptitle"><b>'+(q&&q.type==='text'?'Останні коментарі':'Де добре, де погано')+'</b>'+(q&&q.type==='text'?'':seg('cr.g',[['chain','Мережі'],['city','Міста']].concat(showPeople()?[['sv','СВМ'],['m','МЧ']]:[],o.cats.length>1?[['cat','Категорії']]:[]),g))+'</div>'+chart+(legend?'<div class="pills" style="margin-top:8px">'+legend+'</div>':'')+'</section>'+(side||'<section class="card"><div class="ptitle"><b>Підсумок</b></div><p class="m">'+esc(q?qRes(q,L).t:'')+'</p></section>')+'</div>'
+ +(q?'':qtab)
+ +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>ТТ × категорії'+(q?': '+esc(q.t):'')+'</b><span class="m grow">'+pts.length+' ТТ</span><label class="row" style="gap:6px"><input type="checkbox" data-crmiss="1"'+(only?' checked':'')+'> лише пропущені</label></div><div class="tw"><table><thead><tr><th>ТТ</th>'+(showPeople()?'<th>МЧ</th>':'')+cats.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'
+ +pts.filter(p=>!only||L.some(x=>x.p===p&&x.x.st==='skip')).slice(0,F.lim||40).map(p=>'<tr><td><b>'+esc(p.chain)+'</b><span class="m">'+esc(p.addr)+' · '+esc(p.city)+' · '+p.code+'</span></td>'+(showPeople()?'<td>'+esc(person(p.m).n)+'</td>':'')+L.filter(x=>x.p===p).map(x=>'<td>'+crCell(x.x,q)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(pts.length>(F.lim||40)?'<div class="acts" style="justify-content:center;margin-top:8px">'+B('Показати ще',null,{act:'crMore'})+'</div>':'')+'</section>'}
 const TUNE=[
  ['Частка візитів з порушеннями, допустима','%',5,'Усі','Усі','Рейтинг: блок «Без порушень»'],
  ['Геозона чек-іну за замовчуванням','м',300,'Усі','Усі','свій радіус для мережі — «Довідники → Мережі»'],
@@ -1387,13 +1444,14 @@ const dashCsv=F=>{const vs=visitsFor(F);return [['Мережа','План','Фа
 const apCsv=()=>[['Код ТТ','Мережа','Адреса','Місто','Клієнти','Мерчендайзер','Дні візитів','Хв у ТТ','Статус']].concat(POINTS.filter(apPt).map(p=>[p.code,p.chain,p.addr,p.city,p.clients.join(', '),person(p.m).n,p.days.map((d,i)=>d?WD[i]:'').filter(Boolean).join(' '),p.min,ST_P[p.st][1]]));
 
 /* --- анкети --- */
-const svO=()=>SURVEYS.find(s=>s.id===S.sv.open);
+const svO=()=>SURVEYS.find(s=>s.id===S.sv.open)||CR.find(s=>s.id===S.sv.open);
 const dmy=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7):'—';
 const perOf=tg=>dmy(tg.from)+'–'+dmy(tg.to)+'.'+String(tg.to||'').slice(0,4);
 const recText=tg=>REC[tg.rec]+(tg.rec==='weekly'&&tg.days.length?' ('+tg.days.map(d=>WD[+d]).join(', ')+')':'');
 function tgPoints(o){const t=o.tg,cl=p=>p.clients.includes(o.client);
  if(t.mode==='points')return POINTS.filter(p=>t.pts.includes(p.code));
  if(t.mode==='chains')return POINTS.filter(p=>cl(p)&&t.chains.includes(p.chain));
+ if(t.mode==='cities')return POINTS.filter(p=>cl(p)&&t.cities.includes(p.city));
  if(t.mode==='merch')return POINTS.filter(p=>cl(p)&&t.merch.includes(p.m));
  if(t.mode==='teams')return POINTS.filter(p=>cl(p)&&t.teams.includes(person(p.m).sv));
  return POINTS.filter(cl)}
@@ -1482,12 +1540,12 @@ function svList(){const f=S.sv.f,cnt=k=>SURVEYS.filter(s=>s.st===k).length;
  +'<div id="svL">'+svListBody()+'</div>'}
 /* редактор */
 const STEPS=['Опис','Питання','Кому і коли','Публікація'];
-function svEditor(o){const ro=!can('sv_build'),st=S.sv.step,dis=ro?' disabled':'';
- let h='<div class="phd"><button type="button" class="lnk" data-act="closeSurvey">'+ic(I.back,16)+'Усі анкети</button><div class="pills">'+pill(ST_SV[o.st][0],ST_SV[o.st][1]+(o.ver?' · v'+o.ver:''))+(o.dirty?pill('warn','Є неопубліковані зміни'):'')+'</div></div>'
-  +'<h2 style="margin:0 0 10px;font-size:22px;font-weight:800">'+esc(o.n||'Нова анкета')+'</h2>';
- if(o.ver)h+=tabs('sv.tab',[['ed','Анкета'],['a','Відповіді · '+fmt(o.resp)]],S.sv.tab);
- if(S.sv.tab==='a'&&o.ver)return h+surveyAnswers(o);
- if(S.sv.done){const pts=tgPoints(o);return h+'<section class="card center" style="padding:24px 20px 32px"><div class="okc">'+ic(I.check,44)+'</div><h2 style="margin:0 0 6px;font-size:26px;font-weight:800">Анкету опубліковано · v'+o.ver+'</h2><p class="m" style="font-size:15px;max-width:540px;margin:0 auto 20px">'+esc(tgSummary(o))+'.<br>Надіслано на '+devices(pts)+' пристроїв — мерчендайзери побачать анкету під час наступної синхронізації.</p><div class="acts" style="justify-content:center">'+B('До всіх анкет',null,{pri:1,act:'closeSurvey'})+B('Повернутися до анкети',null,{act:'svReopen'})+'</div></section>'}
+function svEditor(o){const cr=o.kind==='cr',ro=!can(cr?'cr_build':'sv_build'),st=S.sv.step,dis=ro?' disabled':'';
+ let h='<div class="phd"><button type="button" class="lnk" data-act="closeSurvey">'+ic(I.back,16)+(cr?'Усі кастомні звіти':'Усі анкети')+'</button><div class="pills">'+pill(ST_SV[o.st][0],ST_SV[o.st][1]+(o.ver?' · v'+o.ver:''))+(o.dirty?pill('warn','Є неопубліковані зміни'):'')+'</div></div>'
+  +'<h2 style="margin:0 0 10px;font-size:22px;font-weight:800">'+esc(o.n||(cr?'Новий звіт':'Нова анкета'))+'</h2>';
+ if(o.ver)h+=tabs('sv.tab',cr?[['a','Дашборд'],['ed','Питання й налаштування']]:[['ed','Анкета'],['a','Відповіді · '+fmt(o.resp)]],S.sv.tab);
+ if(S.sv.tab==='a'&&o.ver)return h+(cr?crView(o):surveyAnswers(o));
+ if(S.sv.done){const pts=tgPoints(o);return h+'<section class="card center" style="padding:24px 20px 32px"><div class="okc">'+ic(I.check,44)+'</div><h2 style="margin:0 0 6px;font-size:26px;font-weight:800">'+(cr?'Звіт опубліковано':'Анкету опубліковано')+' · v'+o.ver+'</h2><p class="m" style="font-size:15px;max-width:540px;margin:0 auto 20px">'+esc(tgSummary(o))+'.<br>Надіслано на '+devices(pts)+' пристроїв — мерчендайзери побачать анкету під час наступної синхронізації.</p><div class="acts" style="justify-content:center">'+B('До всіх анкет',null,{pri:1,act:'closeSurvey'})+B('Повернутися до анкети',null,{act:'svReopen'})+'</div></section>'}
  h+='<div class="wsteps">'+STEPS.map((s,i)=>'<button type="button" data-svst="'+(i+1)+'" class="'+(i+1===st?'on':'')+(i+1<st?' done':'')+'"'+(i+1===st?' aria-current="step"':'')+'><span class="num">'+(i+1<st?'✓':i+1)+'</span>'+s+'</button>').join('')+'</div>';
  if(ro)h+='<div class="note" style="margin:0 0 12px">'+ic(I.lock,18)+'<span>Лише перегляд: створювати й змінювати анкети може роль із правом «Анкети: конструктор».</span></div>';
  const foot=(back,next)=>'<div class="stepfoot">'+(back?B(back,null,{act:'svBack',icon:'back'}):'<span></span>')+next+'</div>';
@@ -1495,7 +1553,7 @@ function svEditor(o){const ro=!can('sv_build'),st=S.sv.step,dis=ro?' disabled':'
   h+='<div class="sved"><section class="card"><label class="field" style="margin-top:0"><span>Назва анкети</span><input data-sd="n" value="'+esc(o.n)+'" placeholder="Наприклад: Промо-тиждень «Галичина»"'+dis+'></label>'
   +'<label class="field"><span>Клієнт</span><select data-sdc="client"'+dis+'>'+CLIENTS.map(c=>'<option value="'+esc(c)+'"'+(o.client===c?' selected':'')+'>«'+esc(c)+'»</option>').join('')+'</select></label>'
   +'<label class="field"><span>Мета — що хочемо отримати</span><textarea data-sd="goal" placeholder="Наприклад: частка полиці «Галичина» не менше 35% у Сільпо і Novus"'+dis+'>'+esc(o.goal)+'</textarea></label>'
-  +'<label class="field"><span>Завдання для мерчендайзера</span><textarea data-sd="task" placeholder="Що зробити в точці перед відповідями"'+dis+'>'+esc(o.task)+'</textarea></label><p class="m" style="margin:6px 4px 0">Мерчендайзер побачить завдання перед першим питанням. Мету бачать лише менеджери й клієнт у звітах.</p></section>'
+  +'<label class="field"><span>Завдання для мерчендайзера</span><textarea data-sd="task" placeholder="Що зробити в точці перед відповідями"'+dis+'>'+esc(o.task)+'</textarea></label>'+(cr?'<label class="field"><span>Категорії товару — МЧ відповідає на питання по кожній</span><input data-crcats="1" value="'+esc(o.cats.join(', '))+'" placeholder="Через кому: Вода, Соки, Молочка. Порожньо — один раз на ТТ"'+dis+'></label>':'')+'<p class="m" style="margin:6px 4px 0">Мерчендайзер побачить завдання перед першим питанням. Мету бачать лише менеджери й клієнт у звітах.</p></section>'
   +phoneBox(o,'intro')+'</div>'+foot('',B('Далі: питання',null,{pri:1,act:'svNext',icon:'next'}));
   return h}
  if(st===2){const sel=Math.min(S.sv.sel,o.q.length-1);
@@ -1512,6 +1570,7 @@ function svEditor(o){const ro=!can('sv_build'),st=S.sv.step,dis=ro?' disabled':'
   let who='';
   if(t.mode==='points')who='<input class="inp" id="svPtQ" type="search" style="width:100%;margin-top:12px" placeholder="Пошук: код, мережа, адреса" value="'+esc(S.sv.ptq)+'" aria-label="Пошук точки"'+dis+'><div class="m" style="margin:10px 4px 0">Вибрано: '+t.pts.length+' ТТ</div><div class="ptl" id="svPts">'+ptList(o)+'</div>';
   if(t.mode==='chains')who=pick('chains',CHAINS.map(c=>[c,c+' · '+cnt(p=>p.chain===c)]).filter(x=>!x[1].endsWith(' 0')||t.chains.includes(x[0])));
+  if(t.mode==='cities')who=pick('cities',CITIES.map(c=>[c,c+' · '+cnt(p=>p.city===c)]));
   if(t.mode==='merch')who=pick('merch',PEOPLE.map(p=>[p.id,p.n+' · '+cnt(x=>x.m===p.id)+' ТТ']));
   if(t.mode==='teams')who=pick('teams',SVSv().map(s=>[s.id,s.team+' · '+s.n]));
   if(t.mode==='client')who='<p style="margin:12px 4px 0">Усі <b>'+pts.length+' ТТ</b>, де працюємо з «'+esc(o.client)+'».</p>';
@@ -1583,7 +1642,7 @@ function svImport(){const st=S.sv.imp;
    return '<tr class="'+(skip?'':r.err?(f?'fixed':'bad'):r.warn?'warnr':'')+'"><td class="tnum">'+r.r+'</td><td class="wrap"><b class="'+(skip?'old':'')+'">'+esc(r.t)+'</b>'+(r.err&&!f?'<span class="m" style="color:var(--down)">'+esc(r.txt)+'</span>':'')+'</td><td>'+ty+'</td><td>'+(r.req?'Так <span class="req">*</span>':'Ні')+'</td><td class="wrap">'+fx+'</td><td>'+(skip?pill('','Пропущено'):r.err?(f?pill('green','Виправлено'):pill('red','Помилка')):r.warn?pill('warn','Попередження'):pill('ok','OK'))+'</td></tr>'}).join('')
   +'</tbody></table></div></section>'}
 
-P.surveys=()=>{if(S.sv.imp)return svImport();const o=svO();return o?svEditor(o):svList()};
+P.surveys=()=>{if(S.sv.imp)return svImport();const o=svO();return o&&o.kind!=='cr'?svEditor(o):svList()};
 function surveyAnswers(o){if(!o.resp)return '<div class="card empty">Відповідей ще немає — вони з’являться після першої синхронізації мерчендайзерів</div>';
  const H=s=>hash(o.n+s),nPts=Math.max(tgPoints(o).length,1);
  const rows=o.q.map(q=>{const h=H(q.t);let res='',bar=null,cnt=q.cond?Math.round(o.resp*(0.15+(h%30)/100)):q.req?o.resp:o.resp-(h%200);
@@ -1635,13 +1694,12 @@ P.users=()=>{const t=S.us.tab;
   return hdr('Кожен проєкт має свою АП, задачі, аналітику й налаштування. Новий проєкт збирається з тих самих блоків.',B('Додати проєкт','us',{pri:1,act:'edDemo',icon:'plus'}))+head
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px">'+WS.map(w=>'<section class="card" style="margin:0"><div class="ptitle"><b style="font-size:18px">'+w.n+'</b><span class="m grow">клієнт '+w.client+' · команди: '+SVS.filter(x=>SV_PRJ[x.id]===w.id).map(x=>x.team).join(', ')+' · ТТ: '+POINTS.filter(p=>prjOf(p.m)===w.id).length+'</span></div>'
    +'<div class="m" style="margin:2px 0 8px">Шаблон АП: '+w.apfmt+'</div>'
-   +T(w,'oos',w.oos,'Перевірка OOS по SKU','Вимкнено: МЧ не бачить списку SKU, показник OOS прихований')
-   +T(w,'tasks',w.blocks.tasks,'Задачі з гет-файлу','промо, дисплеї, частка полиць, прикаса')
-   +T(w,'storecheck',w.blocks.storecheck,'Сторчек СВМ','бал іде в рейтинг, блок «Якість»')
-   +T(w,'aq',w.blocks.aq,'Аналіз якості','мін. '+w.aq+' ТТ на МЧ за місяць')
-   +T(w,'blind',w.blind,'Тайна перевірка','СВМ не бачить, чиї відповіді оцінює')
-   +T(w,'learning',w.blocks.learning,'Навчання й тести','')
-   +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Радіус геозони</b><span class="m" style="display:block">свій радіус для мережі задається в «Довідниках»</span></span><b>'+w.zone+' м</b></div>'
+   +T(w,'oos',w.oos,'Перевірка OOS по SKU',w.oos?'МЧ відмічає SKU, яких немає, з причиною; OOS видно на огляді':'вимкнено: МЧ не бачить списку SKU, показник OOS прихований')
+   +T(w,'tasks',w.blocks.tasks,'Задачі з гет-файлу','промо, дисплеї, частка полиць, прикаса'+(w.blocks.tasks?'':' · вимкнено: розділ «Завдання» прихований, у МЧ немає задач'))
+   +T(w,'storecheck',w.blocks.storecheck,'Сторчек СВМ',w.blocks.storecheck?'бал іде в рейтинг, блок «Якість»':'вимкнено: СВМ не робить сторчек, блок «Якість» не рахується, його вага ділиться між іншими')
+   +T(w,'aq',w.blocks.aq,'Аналіз якості',w.blocks.aq?'':'вимкнено: розділ «Аналіз якості» прихований')+(w.blocks.aq?'<div class="row" style="min-height:44px;padding-left:16px"><span class="grow m">Мінімум ТТ на одного МЧ за місяць</span><input class="inp" type="number" min="0" max="20" data-wsn="'+w.id+':aq" value="'+w.aq+'" style="width:80px"'+(ed?'':' disabled')+' aria-label="Мінімум ТТ на МЧ"></div>'+T(w,'blind',w.blind,'Тайна перевірка','СВМ не бачить, чиї відповіді оцінює'):'')
+   +T(w,'learning',w.blocks.learning,'Навчання й тести',w.blocks.learning?'':'вимкнено: розділ «Навчання» прихований, у МЧ немає тестів')
+   +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Радіус геозони</b><span class="m" style="display:block">свій радіус для мережі задається в «Довідниках»</span></span><input class="inp" type="number" min="50" max="2000" step="50" data-wsn="'+w.id+':zone" value="'+w.zone+'" style="width:90px"'+(ed?'':' disabled')+' aria-label="Радіус геозони, м"> м</div>'
    +'<div class="row" style="min-height:48px;border-top:1px solid var(--line)"><span class="grow"><b>Рейтинг</b><span class="m" style="display:block">ваги в розділі «Рейтинг», «он-топ» до '+w.cap+'%</span></span><b>'+RK.m.map(x=>x[1]).join(' / ')+'</b></div></section>').join('')+'</div>'
   +'<section class="card" style="margin-top:12px"><div class="ptitle"><b>Короткий візит: пороги по проєктах і мережах</b><span class="m grow">візит коротший за поріг позначається порушенням «Короткий візит»; заповнює адміністратор</span></div><div class="tw"><table><thead><tr><th>Мережа</th>'+WS.map(w=>'<th>'+w.n+', хв</th>').join('')+'<th>Або менше норми ТТ</th></tr></thead><tbody>'+CHAINS.map(c=>'<tr><td><b>'+esc(c)+'</b></td>'+WS.map(w=>'<td><input class="inp" type="number" min="1" style="width:80px" value="'+((SHORTV[w.id]||{})[c]??(['METRO','Novus'].includes(c)?15:10))+'" data-shv="'+w.id+':'+c+'"'+(ed?'':' disabled')+' aria-label="Поріг '+esc(c)+' '+w.n+'"></td>').join('')+'<td class="m">50% норми</td></tr>').join('')+'</tbody></table></div></section>'}
  if(t==='ts'){const days=Array.from({length:14},(_,i)=>13-i),W=USERS.filter(u=>!u.fired&&(u.r==='merch'||u.r==='sv'));const code=(u,d)=>{const dw=(6-d%7+7)%7;if(dw>=5)return 'В';if(u.n==='Юлія Кравець'&&d>=3&&d<=5)return 'Л';if(u.r==='sv'&&dw===(u.team==='Оболонь'?4:0))return 'О';return 'Р'};
@@ -1771,6 +1829,9 @@ function settingsDrawer(){return dhead('Кабінет агентства','На
  +'<div class="row" style="min-height:44px;border-top:1px solid var(--line)"><span class="grow"><b>Сповіщення про порушення</b></span><button type="button" class="tg on" data-tgl="1" aria-label="Сповіщення про порушення"></button></div></div>'
  +'<div class="card" style="margin-top:10px"><dl class="kv" style="margin:0"><dt>Мова інтерфейсу</dt><dd>Українська</dd><dt>Часовий пояс</dt><dd>Київ (UTC+2)</dd><dt>Короткий візит</dt><dd>менше 10 хв</dd><dt>Геозона за замовчуванням</dt><dd>300 м; свій радіус для мережі — у «Довідниках»</dd><dt>Ранкова синхронізація</dt><dd>07:00</dd></dl></div>'
  +'<div class="dfoot"><button type="button" class="b pri" data-act="closeDr">Готово</button></div>'}
+{const _c=P.control,_r=P.rating,nt=t=>'<div class="note" style="margin:0 0 12px">'+ic(I.help,18)+'<span>'+t+'</span></div>';
+ P.control=()=>(blkOff('storecheck').length?nt('Сторчек вимкнено в проєкті '+blkOff('storecheck').join(', ')+': СВМ його не роблять, план СВМ рахується лише за ПН. Увімкнути: «Користувачі й ролі → Проєкти».'):'')+_c();
+ P.rating=()=>(blkOff('storecheck').length?nt('У проєкті '+blkOff('storecheck').join(', ')+' сторчек вимкнено: блок «Якість» не рахується, його вага пропорційно ділиться між іншими блоками.'):'')+_r()}
 function helpDrawer(){const st=[['Менеджер завантажує АП','Excel → перевірка → виправлення → «Опублікувати».'],['Сервер будує маршрути','Розподіляє точки по мерчендайзерах і днях, зберігає версії.'],['Мерчендайзер працює в додатку','Чек-ін у геозоні → анкета → фото ПІСЛЯ → чек-аут. Фото ДО — лише в задачах, де воно потрібне.'],['Сервер позначає порушення','Поза геозоною, короткий візит, підміна GPS, пропуск без причини.'],['Супервайзер перевіряє','Ставить задачі на ТТ, перевіряє виправлення й ставить 👍 або 👎.'],['Сайт показує результат','Огляд, план / факт, фотозвіти, анкети, вивантаження в Excel.']];
  return dhead('Довідка','Як це працює')+'<ol class="tl">'+st.map((s,i)=>'<li class="done"><span class="num">'+(i+1)+'</span><div><b>'+s[0]+'</b><span class="m">'+s[1]+'</span></div></li>').join('')+'</ol>'
  +'<div class="note">'+ic(I.msg,18)+'<span>Це макет для обговорення: дані вигадані, файли не створюються. Кнопка «Відгук» внизу праворуч — щоб сказати, що так, а що ні.</span></div>'
@@ -1875,12 +1936,11 @@ const ACT={
  attSave(){const E=S.ed;E.an=$('aeN').value.trim()||E.an;E.ad=$('aeD').value||E.ad;E.at=$('aeT').value||E.at;closeModal();toast('Збережено. МЧ побачать нову дату в додатку');render()},
  attCsv(){const ppl=scPeople().map(p=>p.id),E=S.ed;job('Атестація','Атестація.csv',E.an,()=>[['МЧ','Команда','Рейтинг','Подано','Статус','Бал тесту','Практика']].concat(rkRows().filter(r=>ppl.includes(r.p.id)).map((r,i)=>[r.p.n,svOf(r.p.sv).team,r.r.band,E.att[r.p.id]?'так':'ні',E.appr&&E.att[r.p.id]?'затверджено':E.att[r.p.id]?'чекає тренера':'—',E.att[r.p.id]?(14+i%6)+' з 20':'',E.att[r.p.id]?(i%3?'зараховано':'повторно'):''])))},
  gfOpen(){gfModal()},
- crNew(){S.crd={n:'',q:'',t:'yn',o:'',c:''};crForm()},
- crBack(){S.cr.open=null;render()},
- crArch(){const r=CR.find(x=>x.id===S.cr.open);r.st=r.st==='arch'?'active':'arch';toast(r.st==='arch'?'Звіт перенесено в архів. МЧ більше не бачать задачу':'Звіт знову активний');S.cr.open=null;render()},
- crCsv(){const r=CR.find(x=>x.id===S.cr.open);job('Кастомний звіт',r.n.replace(/[«» ]+/g,'_')+'.csv',r.n,()=>[['Код ТТ','Мережа','Адреса','Місто','СВМ','МЧ','Категорія','Відповідь','Причина','Фото']].concat(crRows(r).map(x=>[x.p.code,x.p.chain,x.p.addr,x.p.city,svOf(person(x.p.m).sv).n,person(x.p.m).n,x.c,x.x.st==='ans'?x.x.a:x.x.st==='skip'?'Пропущено':'Ще не було візиту',x.x.rsn||'',x.x.ph?'так':''])))},
- crSave(){const n=$('crN').value.trim(),q=$('crQq').value.trim();if(!n||!q){toast('Вкажіть назву й питання');return}const own=S.crd.t==='own',o=own?($('crO').value||'').split(',').map(x=>x.trim()).filter(Boolean):['Так','Ні'];if(o.length<2){toast('Потрібно щонайменше два статуси');return}
-  const c=($('crC').value||'Усі').split(',').map(x=>x.trim()).filter(Boolean);const r={id:CR.length+1,n,q,opts:o,ok:o[0],ph:true,rsn:RSN.filter(x=>x[1].includes('Планограма')).map(x=>x[0]),cats:c.length?c:['Усі'],tg:$('crT').value,from:$('crF').value,to:$('crTo').value,st:'active',by:role().who,fresh:true};CR.unshift(r);closeModal();S.cr.open=r.id;render();toast('Звіт створено. МЧ побачать задачу у візиті в обраних ТТ')},
+ crNew(){if(!can('cr_build'))return;const id=Math.max(100,...CR.map(r=>r.id))+1;CR.unshift({id,kind:'cr',n:'',client:'Морошка',goal:'',task:'',ver:0,st:'draft',resp:0,upd:'30.12.2026',by:role().who,cats:[],tg:tg0(),q:[Q('Нове питання: так чи ні?','yn',{pc:'req',pcn:1})]});S.sv.open=id;S.sv.tab='ed';S.sv.step=1;S.sv.sel=0;S.sv.done=false;render();window.scrollTo(0,0);const f=document.querySelector('[data-sd="n"]');if(f)f.focus()},
+ crBack(){S.sv.open=null;S.sv.done=false;render()},
+ crMore(){S.cr.lim=(S.cr.lim||40)+40;render()},
+ crArch(){const r=svO();r.st=r.st==='done'?'active':'done';toast(r.st==='done'?'Звіт перенесено в архів. МЧ більше не бачать його у візитах':'Звіт знову активний');S.sv.open=null;render()},
+ crCsv(){const r=svO();job('Кастомний звіт',r.n.replace(/[«» ]+/g,'_')+'.csv',r.n,()=>[['Код ТТ','Мережа','Адреса','Місто','СВМ','МЧ','Категорія','Статус'].concat(r.q.map((q,i)=>(i+1)+'. '+q.t))].concat(crRows(r).map(x=>[x.p.code,x.p.chain,x.p.addr,x.p.city,svOf(person(x.p.m).sv).n,person(x.p.m).n,x.c,x.x.st==='ans'?'Заповнено':x.x.st==='skip'?'Пропущено':'Ще не було візиту'].concat(r.q.map(q=>x.x.st==='ans'?crTxt(q,x.x.a[q.id]):'')))))},
  usMore(){S.us.lim=(S.us.lim||15)+15;render()},
  urepMode(t,d){if(d.v==='role')D.reps=null;else{const r=roleById(D.r);D.reps=NAV.filter(n=>!['users','tune','dicts'].includes(n[0])).filter(n=>{const sr=S.role;S.role=r.id;const ok=n[3]();S.role=sr;return ok}).map(n=>n[0])}redraw()},
  ptGo(t,d){const pg=d.pg,ns={planfact:'pf',dashboard:'f',photos:'ph'}[pg];if(S[ns]){S[ns].pt=d.id;if(pg!=='photos')S.moreF[ns]=1}closeDrawer();location.hash=pg;toast('Показано лише цю ТТ. Фільтр «ТТ» можна зняти вгорі')},
@@ -2055,7 +2115,7 @@ document.addEventListener('click',e=>{
  const pop=$('pop');if(pop.classList.contains('on')&&!e.target.closest('#pop,[data-act="bell"],[data-act="profile"]'))pop.classList.remove('on');
  if(e.target.id==='mwrap'){closeModal();return}
  if(e.target.id==='dim'){closeDrawer();closeMenu();return}
- const t=e.target.closest('button,a,tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv],tr[data-scd],tr[data-mat],tr[data-pv],tr[data-cr],[data-act="grpDet"]');if(!t||t.disabled)return;const d=t.dataset;
+ const t=e.target.closest('button,a,tr[data-open],tr[data-pfm],tr[data-rkm],tr[data-rksv],tr[data-scd],tr[data-mat],tr[data-pv],tr[data-cr],[data-crq],[data-act="grpDet"]');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='fab'){openFb();return}
  if(t.id==='send'){e.preventDefault();if(!S.name.trim()){toast('Вкажіть імʼя');$('fbn')?.focus();return}t.textContent='Надсилаю…';fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1463671402':S.name,'entry.1559818043':S.frole||'','entry.1241761249':answers()})}).then(()=>{S.fb={};persist();closeModal();render();toast('Дякуємо! Відгуки надіслано')}).catch(()=>{t.textContent='Надіслати відгуки';window.open(formUrl(),'_blank')});return}
  if(t.matches('a.ni')){closeMenu();return}
@@ -2072,7 +2132,8 @@ document.addEventListener('click',e=>{
  if(d.rksv){S.rk.sv=d.rksv;S.rk.tab='m';render();return}
  if(d.rkdel!==undefined){RK.m.splice(+d.rkdel,1);render();return}
  if(d.rksrc){const k=d.rksrc,m=D.id;closeDrawer();if(RK_ALL[k].src==='Сторчеки СВМ'){S.ctl.tab='sc';go('control');return}if(RK_ALL[k].src==='Задачі від СВМ'){S.tk.k='sv';go('tasks');return}if(RK_ALL[k].src==='Аналіз якості'){S.aq.tab='res';go('aq');return}const pg={'План / факт':'planfact','Відповіді анкет':'answers','Фотозвіти':'photos','Огляд':'dashboard','Перевірка візитів':'planfact'}[RK_ALL[k].src];const ns={planfact:'pf',answers:'an',photos:'ph',dashboard:'f'}[pg];const T=S[ns];T.per=S.rk.per;if('m' in T)T.m=m;if(ns==='pf'){T.tab='visits';T.viol=k==='viol';T.ctl=k==='time'}if(ns==='an')T.res=k==='ans'?'fail':'';go(pg);return}
- if(d.cr){S.cr.open=+d.cr;window.scrollTo(0,0);render();return}
+ if(d.cr){const o=CR.find(r=>r.id===+d.cr);S.sv.open=o.id;S.sv.tab=o.ver?'a':'ed';S.sv.step=1;S.sv.sel=0;S.sv.done=false;S.cr.qq='';S.cr.lim=40;window.scrollTo(0,0);render();return}
+ if(d.crq!==undefined){S.cr.qq=d.crq;render();window.scrollTo(0,0);return}
  if(d.dtab){D.tab=d.dtab;redraw();return}
  if(d.urep){const k=d.urep;D.reps=D.reps.includes(k)?D.reps.filter(x=>x!==k):D.reps.concat(k);redraw();return}
  if(d.uch){const c=d.uch,a=[...(D.chains||[])];D.chains=a.includes(c)?a.filter(x=>x!==c):a.concat(c);D.team=D.chains.join(', ')||'—';redraw();return}
@@ -2125,7 +2186,7 @@ document.addEventListener('click',e=>{
   if(k==='pts'&&$('svPts')){const y=$('svPts').scrollTop;render();if($('svPts'))$('svPts').scrollTop=y}else render();return}
  if(o&&d.tgt){o.tg[d.tgt]=!o.tg[d.tgt];touch(o);render();return}
 });
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.crmiss){S.cr.miss=t.checked;render();return}if(d.uchk){const c=d.uchk,a=[...(D.chains||[])];D.chains=t.checked?a.concat(c):a.filter(x=>x!==c);D.team=D.chains.join(', ')||'—';const q=($('uchQ')||{}).value||'',sc=($('uchL')||{}).scrollTop||0;redraw();const nq=$('uchQ');if(nq){nq.value=q;const ql=q.trim().toLowerCase();document.querySelectorAll('[data-uchrow]').forEach(r=>{r.style.display=!ql||r.dataset.uchrow.includes(ql)?'':'none'});$('uchL').scrollTop=sc}return}if(t.id==='pvAdd'&&t.value){SVPIV.push(t.value);svPivSave();$('svL').innerHTML=svListBody();return}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.wsn){const [w,k]=d.wsn.split(':'),o=WS.find(x=>x.id===w),v=Math.max(+t.min||0,Math.min(+t.max||9999,+t.value||0));o[k]=v;render();toast(o.n+': '+(k==='zone'?'радіус геозони '+v+' м. Нові чек-іни перевіряються за ним':'мінімум аналізу якості — '+v+' ТТ на МЧ'));return}if(d.crmiss){S.cr.miss=t.checked;render();return}if(d.uchk){const c=d.uchk,a=[...(D.chains||[])];D.chains=t.checked?a.concat(c):a.filter(x=>x!==c);D.team=D.chains.join(', ')||'—';const q=($('uchQ')||{}).value||'',sc=($('uchL')||{}).scrollTop||0;redraw();const nq=$('uchQ');if(nq){nq.value=q;const ql=q.trim().toLowerCase();document.querySelectorAll('[data-uchrow]').forEach(r=>{r.style.display=!ql||r.dataset.uchrow.includes(ql)?'':'none'});$('uchL').scrollTop=sc}return}if(t.id==='pvAdd'&&t.value){SVPIV.push(t.value);svPivSave();$('svL').innerHTML=svListBody();return}
  if(d.rkadd){if(t.value){RK.m.push([t.value,0]);render();toast('Показник додано з вагою 0%. Розподіліть ваги')}return}
  if(d.rkb){RK[d.rkb]=Math.max(0,Math.min(100,+t.value||0));render();return}
  if(d.rkw!==undefined){RK.m[+d.rkw][1]=Math.max(0,Math.min(100,+t.value||0));render();return}
@@ -2172,8 +2233,9 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.aqc){AQS
  if(t.id==='svPtQ'){S.sv.ptq=t.value;$('svPts').innerHTML=ptList(svO());return}
  if(d.calc){S.sv.calc[d.calc]=t.value;document.querySelectorAll('[data-calc="'+d.calc+'"]').forEach(x=>{if(x!==t)x.value=t.value});calcRefresh();return}
  const o=svO();
- if(o&&can('sv_build')&&(d.sd||d.sq)){
+ if(o&&can('sv_build')&&(d.sd||d.sq||d.crcats)){
   if(d.sd)o[d.sd]=t.value;
+  if(d.crcats)o.cats=t.value.split(',').map(x=>x.trim()).filter(Boolean);
   if(d.sq){const q=o.q[S.sv.sel];q[d.sq]=d.sq==='opts'?t.value.split('\n'):t.value;
    if(d.sq==='opts')o.q.forEach(x=>{if(x.cond&&x.cond.id===q.id&&!srcVals(q).includes(x.cond.v))x.cond=null})}
   touch(o);phoneRefresh();calcRefresh();return}
